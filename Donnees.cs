@@ -131,7 +131,7 @@ static class Donnees
             f.TopMost = true;
             var info = new Label
             {
-                Left = 16, Top = 14, Width = 438, Height = 54,
+                Left = 16, Top = 14, Width = 438, Height = 54, UseMnemonic = false,
                 Text = "Enter the passphrase of the Star Citizen Game Telemetry API\n(Options > Comms, FOIP, VR & Head Tracking > Game Telemetry).\nIt is stored in " + PassFile
             };
             var tb = new TextBox { Left = 16, Top = 74, Width = 438, UseSystemPasswordChar = true };

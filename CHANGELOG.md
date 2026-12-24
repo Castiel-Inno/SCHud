@@ -4,11 +4,12 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+### Fixed
+- The "&" in the passphrase dialog text was swallowed ("VR  Head Tracking")
 
 ## [0.2.1] - 2026-12-24
 ### Fixed
 - Restarting right after closing a previous instance could leave the HUD invisible in the headset (SteamVR still held the overlay keys, and the error was silent). Overlay creation is now retried for up to 15 seconds, logged, and reported if it fails
-- The "&" in the passphrase dialog text was swallowed ("VR  Head Tracking")
 
 ## [0.2.0] - 2026-12-24
 ### Added
