@@ -6,7 +6,7 @@ It runs as a native **SteamVR overlay**: no OpenXR layer, no DLL injection, and 
 > Work in progress. Tested so far on a Pimax Crystal Super through SteamVR; it should work on any SteamVR-compatible headset.
 
 ## Download
-Grab the latest `ScHud.exe` from the [Releases page](https://github.com/Castiel-Inno/sc-vr-hud/releases) and run it. That is all: it is a single file, nothing to install.
+Grab the latest `ScHud.exe` from the [Releases page](https://github.com/Castiel-Inno/SCHud/releases) and run it. That is all: it is a single file, nothing to install.
 The exe is unsigned, so Windows SmartScreen may warn: click *More info* then *Run anyway*.
 See [CHANGELOG.md](CHANGELOG.md) for the version history.
 
@@ -56,3 +56,6 @@ This produces a single `publish\ScHud.exe`. Add `-- --debug` to `dotnet run` to 
 
 ## License
 MIT
+
+Developed with the help of Claude (Anthropic).
+
