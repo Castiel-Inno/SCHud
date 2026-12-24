@@ -38,3 +38,11 @@ Keys in the editor: **A** anchors the selected panel where you are looking, **H*
 
 ## License
 MIT
+
+## Download
+Grab the latest build from the [Releases page](https://github.com/Castiel-Inno/sc-vr-hud/releases). Unzip it, put your telemetry passphrase in `C:\temp\sc_passphrase.txt`, run `ScHud.exe`. The exe is unsigned, so Windows SmartScreen may warn: click *More info* then *Run anyway*.
+See [CHANGELOG.md](CHANGELOG.md) for the version history.
+
+## Download
+Grab the latest build from the [Releases page](https://github.com/Castiel-Inno/sc-vr-hud/releases). Unzip it, put your telemetry passphrase in `C:\temp\sc_passphrase.txt`, run `ScHud.exe`. The exe is unsigned, so Windows SmartScreen may warn: click *More info* then *Run anyway*.
+See [CHANGELOG.md](CHANGELOG.md) for the version history.

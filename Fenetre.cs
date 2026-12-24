@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
@@ -10,6 +11,9 @@ using Microsoft.Web.WebView2.WinForms;
 // Fenêtre de l'éditeur (WebView2) + icône dans la zone de notification
 static class Fenetre
 {
+    public static readonly string Version =
+        (System.Reflection.Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(System.Reflection.AssemblyInformationalVersionAttribute), false) as System.Reflection.AssemblyInformationalVersionAttribute[])
+            ?.FirstOrDefault()?.InformationalVersion?.Split('+')[0] ?? "dev";
     static Form form;
     static NotifyIcon icone;
 
@@ -34,7 +38,7 @@ static class Fenetre
         public EditeurForm(string url, bool cache)
         {
             this.url = url;
-            Text = "SC HUD – éditeur";
+            Text = "SC HUD " + Version + " – éditeur";
             Width = 1500; Height = 950;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(11, 15, 20);

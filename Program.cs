@@ -29,6 +29,7 @@ var paths = Catalogue(TelemetryStreamResponse.Descriptor, "").ToList();
 File.WriteAllLines("catalogue.txt", paths);
 string Trouver(string fin) => paths.FirstOrDefault(p => p.Contains(fin)) ?? Alerte(fin);
 var deja = new HashSet<string>();
+Console.WriteLine($"SC VR HUD v{Fenetre.Version}");
 string Alerte(string s) { if (deja.Add(s)) Console.WriteLine($"Champ introuvable : {s}"); return "?"; }
 var pLoco = Trouver("locomotion");
 var pOper = Trouver("operator_mode");
@@ -430,6 +431,7 @@ async Task Servir()
                 res.ContentType = "application/json";
                 corps = JsonSerializer.SerializeToUtf8Bytes(new {
                     paths,
+                    version = Fenetre.Version,
                     mode = f == null ? "" : Mode(f),
                     ship = f == null ? "" : Lire(f, "vehicle.state.class_name") as string ?? "",
                     manufacturer = f == null ? "" : Lire(f, "vehicle.state.manufacturer") as string ?? "",
@@ -527,7 +529,7 @@ class Config
     public float Distance { get; set; } = 1f;
     public float OffsetY { get; set; } = -0.05f;
     public string Theme { get; set; } = "auto";
-    public string Lang { get; set; } = "fr";
+    public string Lang { get; set; } = "en";
     public Dictionary<string, Theme> Themes { get; set; } = new();
     public Space Space { get; set; } = new();
     public Dictionary<string, List<Block>> Default { get; set; } = new();
