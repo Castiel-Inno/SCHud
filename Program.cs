@@ -46,10 +46,26 @@ if (err != EVRInitError.None)
     Donnees.Erreur($"Cannot connect to SteamVR ({err}).\nStart SteamVR, then launch SC HUD again.");
     return;
 }
-ulong h = 0;
-OpenVR.Overlay.CreateOverlay("local.schud", "SC HUD", ref h);
-ulong h2 = 0;
-OpenVR.Overlay.CreateOverlay("local.schud.space", "SC HUD espace", ref h2);
+// SteamVR peut garder la clé d'un overlay quelques secondes après la fermeture d'une ancienne instance : on réessaie
+ulong CreerOverlay(string cle, string nom, int essais)
+{
+    ulong hh = 0;
+    for (int i = 1; i <= essais; i++)
+    {
+        var e = OpenVR.Overlay.CreateOverlay(cle, nom, ref hh);
+        if (e == EVROverlayError.None) { Console.WriteLine($"Overlay '{cle}' created"); return hh; }
+        Console.WriteLine($"Overlay '{cle}' : {e} (attempt {i}/{essais})");
+        if (i < essais) System.Threading.Thread.Sleep(1000);
+    }
+    return 0;
+}
+ulong h = CreerOverlay("local.schud", "SC HUD", 15);
+ulong h2 = CreerOverlay("local.schud.space", "SC HUD espace", 15);
+if (h == 0 || h2 == 0)
+{
+    Donnees.Erreur("SteamVR refused to create the HUD overlays (key already in use?).\nClose any other SC HUD, wait a few seconds, then launch it again.\nDetails: " + System.IO.Path.Combine(Donnees.Dir, "schud.log"));
+    return;
+}
 
 using var device = D3D11.D3D11CreateDevice(DriverType.Hardware, DeviceCreationFlags.BgraSupport);
 var desc = new Texture2DDescription

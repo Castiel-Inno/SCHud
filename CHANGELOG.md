@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-24
+### Fixed
+- Restarting right after closing a previous instance could leave the HUD invisible in the headset (SteamVR still held the overlay keys, and the error was silent). Overlay creation is now retried for up to 15 seconds, logged, and reported if it fails
+- The "&" in the passphrase dialog text was swallowed ("VR  Head Tracking")
+
 ## [0.2.0] - 2026-12-24
 ### Added
 - Single self-contained `ScHud.exe`: the editor, the OpenVR library and the default layout are embedded
@@ -45,6 +50,7 @@ First public pre-release.
 - Theme colours other than RSI are approximations
 - No anti-cheat guarantee. Use at your own risk
 
-[Unreleased]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Castiel-Inno/sc-vr-hud/releases/tag/v0.1.0
