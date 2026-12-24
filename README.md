@@ -39,15 +39,17 @@ Your data lives in `%AppData%\ScHud` (`layout.json`, `passphrase.txt`, `schud.lo
 There is no console window; if something goes wrong, check `schud.log` or start with `ScHud.exe --debug` (or use *Debug console* in the tray menu).
 
 ## Building from source
-You need the .NET 8 SDK and the `.proto` files from the Star Citizen SDK (not redistributed here), plus `openvr_api.dll`.
-Run `setup.ps1` to fetch what it can, then:
+You need the .NET 8 SDK and the Star Citizen telemetry `.proto` files (`api.proto` and `types.proto`), which are not redistributed in this repository.
+
+1. Put the Star Citizen SDK in `C:\temp\starcitizen-sdk` (or any folder, then pass it with `-Sdk`).
+2. Run:
 
 ```powershell
-dotnet publish -c Release -r win-x64 -o publish
+.\setup.ps1                      # or: .\setup.ps1 -Sdk "D:\path\to\sdk"
 ```
 
-This produces a single `publish\ScHud.exe`. Add `-- --debug` to `dotnet run` to get a console while developing.
-
+The script copies the two `.proto` files to `proto\sc\game\telemetry\v1\`, downloads Valve's OpenVR API (`openvr_api.cs` and `openvr_api.dll`) and builds a single `publish\ScHud.exe`.
+Add `-- --debug` to `dotnet run` to get a console while developing.
 ## Notes
 - The editor only listens on `localhost`, and the HUD never sends anything back to the game.
 - The passphrase is stored in plain text in your user profile, like any local config file.
@@ -58,4 +60,5 @@ This produces a single `publish\ScHud.exe`. Add `-- --debug` to `dotnet run` to 
 MIT
 
 Developed with the help of Claude (Anthropic).
+
 
