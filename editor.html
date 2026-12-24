@@ -1,0 +1,614 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SC HUD – éditeur</title>
+<style>
+:root{--bg:#0b0f14;--p1:#121820;--p2:#18212b;--line:#26323e;--txt:#d6e4ee;--dim:#7f95a6;--acc:#35d0ee;--acc2:#ffb347;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--txt);font:13px/1.45 "Segoe UI",system-ui,sans-serif}
+button,input,select{font:inherit;color:var(--txt);background:var(--p2);border:1px solid var(--line);border-radius:6px;padding:5px 9px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}button:active{background:#1f2c39}
+button.on,.seg button.on{background:var(--acc);color:#04222b;border-color:var(--acc);font-weight:600}
+button.danger:hover{border-color:var(--bad);color:var(--bad)}
+select{max-width:100%}
+input[type=range]{padding:0;accent-color:var(--acc);background:none;border:0}
+input[type=color]{padding:0;width:36px;height:24px}
+input[type=checkbox]{accent-color:var(--acc);width:auto}
+header{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--p1);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:700;letter-spacing:.08em;color:var(--acc)}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:6px 0 0 6px;margin:0}.seg button:last-child{border-radius:0 6px 6px 0}
+.grow{flex:1}.dim{color:var(--dim)}
+.chip{background:var(--p2);border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--dim)}
+.sw{display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none}
+.sw input{display:none}.sw span{width:34px;height:18px;border-radius:99px;background:#2a3744;position:relative;transition:.15s;flex:none}
+.sw span:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#9db0bf;transition:.15s}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span:after{left:18px;background:#04222b}
+.sw input:disabled+span{opacity:.4}
+#app{flex:1;display:flex;min-height:0}
+#left{width:350px;overflow:auto;padding:10px;border-right:1px solid var(--line)}
+#right{width:290px;overflow:auto;padding:10px;border-left:1px solid var(--line)}
+#center{flex:1;overflow:auto;padding:10px;min-width:0}
+.card{background:var(--p1);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+.card>summary{cursor:pointer;padding:8px 12px;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+.card>summary:before{content:"▸";color:var(--dim);transition:.1s}.card[open]>summary:before{transform:rotate(90deg)}
+.card>.body{padding:2px 12px 12px}
+.pad{padding:10px}
+.hint{font-size:12px;color:var(--dim);margin-top:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.bhead{padding:2px 2px 10px}.bname{font-size:16px;font-weight:700}.bpath{font-size:11px;color:var(--dim);word-break:break-all}
+.empty{padding:20px 10px;color:var(--dim);text-align:center;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
+.sub{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin:12px 0 4px}
+label.f{display:flex;align-items:center;gap:8px;margin:5px 0;justify-content:space-between}
+label.f>input[type=text],label.f>input:not([type]),label.f>input[type=number]{width:150px}
+label.f.sl{display:grid;grid-template-columns:1fr auto 66px;gap:6px}
+label.f.sl>span{grid-column:1/-1;color:var(--dim);font-size:12px}
+label.f.sl input[type=range]{width:100%}
+label.f.sl input[type=number]{width:66px;padding:3px 5px}
+#cv{position:relative;aspect-ratio:16/9;border:1px solid var(--line);border-radius:40px;background:#000;overflow:hidden;touch-action:none}
+#cv img{position:absolute;width:100%;height:100%;pointer-events:none}
+#cv:before,#cv:after{content:"";position:absolute;left:50%;top:50%;background:#555;transform:translate(-50%,-50%)}
+#cv:before{width:20%;height:1px}#cv:after{width:1px;height:30%}
+.h{position:absolute;border:1px dashed #678;cursor:move;z-index:1}.h.on{border:2px solid #fc0}.h.sp{border-color:#f80}.h.own{border-style:solid}
+#cv .rz{position:absolute;right:-6px;bottom:-6px;width:11px;height:11px;background:#fc0;border:1px solid #000;cursor:nwse-resize;z-index:3}
+.h.cond:after{content:"◐";position:absolute;top:-13px;left:-2px;font-size:11px;color:#fc0}
+#fvwrap{position:relative;aspect-ratio:16/9;overflow:hidden;background:radial-gradient(ellipse at center,#0f1821,#06090d);border:1px solid var(--line);border-radius:10px;touch-action:none;user-select:none}
+#fv{position:absolute;inset:0;perspective:600px;transform-style:preserve-3d}
+#fv .fp{position:absolute;left:0;top:0;transform-origin:0 0;outline:1px dashed #6a7f90;cursor:move;background:#0a121877}
+#fv .fp img{width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
+#fv .fp.on{outline:2px solid #fc0}
+#fvx:before,#fvx:after{content:"";position:absolute;left:50%;top:50%;background:#4a5d6d;transform:translate(-50%,-50%);pointer-events:none}
+#fvx:before{width:5%;height:1px}#fvx:after{width:1px;height:9%}
+#fvbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+#fvlist,#ownlist{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}
+#fvlist button,#ownlist button{display:inline-flex;align-items:center;gap:6px;padding:3px 9px}
+.gd{position:absolute;background:#0ff;opacity:.8;pointer-events:none;z-index:2}
+#tv{width:100%;max-width:560px;display:block;margin:6px auto;background:#06090d;border:1px solid var(--line);border-radius:8px;touch-action:none;user-select:none;cursor:grab}
+#tvbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+#tvlist{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+#tvlist button{display:inline-flex;align-items:center;gap:6px;padding:3px 9px}#tvlist i{width:9px;height:9px;border-radius:50%;display:inline-block}
+#q{width:100%;margin-bottom:8px}
+.v{cursor:grab;padding:3px 8px;font-size:12.5px;border-radius:4px}.v:hover{background:#1c2a38}
+#right summary{cursor:pointer;margin:6px 0;font-weight:600}
+#ctx{position:fixed;z-index:99;background:var(--p1);border:1px solid #3a4b5b;border-radius:8px;padding:4px;min-width:250px;box-shadow:0 6px 24px #000b}
+#ctx div{padding:5px 12px;cursor:pointer;border-radius:4px}#ctx div:hover{background:#1c2a38}#ctx hr{border:0;border-top:1px solid var(--line);margin:3px 0}#ctx small{color:var(--dim);float:right;margin-left:18px}
+#help{position:fixed;inset:0;background:#000a;z-index:120;display:flex;align-items:center;justify-content:center}
+#help[hidden]{display:none}#help .box{background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:18px 22px;max-width:560px;max-height:85vh;overflow:auto}
+#help kbd{background:var(--p2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font:12px monospace}
+#help td{padding:3px 12px 3px 0;vertical-align:top}
+@media(max-width:1200px){#right{display:none}}
+</style>
+<header>
+ <b class="logo">SC HUD</b>
+ <div id="tabs" class="seg"></div>
+ <label class="sw" title="Utilise une disposition séparée pour le vaisseau détecté"><input type="checkbox" id="own"><span></span>Config propre à ce vaisseau</label>
+ <select id="thm" title="Thème de ce vaisseau"></select>
+ <span id="det" class="chip"></span>
+ <span class="grow"></span>
+ <span id="saved" class="dim"></span>
+ <button id="bundo" title="Annuler (Ctrl+Z)">↶</button><button id="bredo" title="Rétablir (Ctrl+Y)">↷</button>
+ <button id="bhelp" title="Aide et raccourcis">?</button>
+ <button id="lg"></button>
+</header>
+<div id="app">
+ <aside id="left">
+  <div id="insp"></div>
+  <details class="card" id="cglob" open><summary>Panneau global</summary><div class="body" id="glob"></div></details>
+  <details class="card"><summary>Thèmes (style par constructeur)</summary><div class="body"><div id="themes"></div>
+   <div class="hint">Le thème est choisi d’après le constructeur du vaisseau (préfixe de sa classe : RSI_, DRAK_…). Les couleurs fournies sont des points de départ : ajuste-les pour coller à l’ambiance de chaque vaisseau.</div></div></details>
+ </aside>
+ <main id="center">
+  <div class="card pad"><div id="cv"><img id="pv" alt=""></div>
+   <div id="ownlist"></div>
+   <div class="hint">Glisse une variable depuis la liste de droite · clic droit : menu · poignée jaune : redimensionner · Alt : sans aimantation. Les panneaux indépendants se placent dans la vue de face (3D).</div></div>
+  <details class="card" open id="cfront"><summary>Vue de face (3D)</summary><div class="body">
+   <div id="fvbar"><label class="sw"><input type="checkbox" id="fvfollow" checked><span></span>Suivre ma tête</label>
+    <label class="f" style="margin:0;gap:6px">Champ de vision <input type="range" id="fvfov" min="50" max="140" value="100" style="width:120px"><span id="fvfovv" class="dim">100°</span></label>
+    <button id="fvanchor" title="Place le panneau sélectionné à l’endroit où tu regardes (touche A)">Ancrer ici (regard actuel)</button>
+    <button id="fvhead" title="Retour en ancrage tête (touche H)">Ancrage tête</button><span id="fvinfo" class="dim"></span></div>
+   <div id="fvwrap"><div id="fv"></div><div id="fvx" style="position:absolute;inset:0;pointer-events:none"></div></div>
+   <div id="fvlist"></div>
+   <div class="hint">Ce que tu vois dans le casque, du point de vue de ta tête. Glisse un panneau pour le déplacer ; molette : plus près / plus loin ; Ctrl+molette : largeur ; Maj+glisser : l’orienter (espace) ; clic droit : menu. Bouge la tête dans le casque puis appuie sur A pour poser le panneau là où tu regardes.</div></div></details>
+  <details class="card" open><summary>Vue du dessus (espace)</summary><div class="body">
+   <div id="tvbar"><button id="tvin" title="Zoom avant">＋</button><button id="tvout" title="Zoom arrière">－</button><button id="tvfit">Tout afficher</button><button id="tvme">Centrer sur moi</button><button id="tvreset">Réinitialiser la vue</button><span id="tvz" class="dim"></span></div>
+   <svg id="tv" viewBox="0 0 500 500"></svg>
+   <div id="tvlist"></div>
+   <div class="hint">Haut = devant toi, triangle blanc = ta tête. Glisse un panneau pour le déplacer ; la pastille l’oriente autour de son centre. Molette : zoom · glisser le fond : déplacer la vue · double-clic sur un panneau : zoom dessus.</div></div></details>
+ </main>
+ <aside id="right"><input id="q" placeholder="Rechercher…"><div id="list"></div></aside>
+</div>
+<div id="help" hidden><div class="box"><h3 style="margin-top:0">Raccourcis clavier</h3><table id="helptab"></table><p style="text-align:right"><button id="hclose">Fermer</button></p></div></div>
+<script>
+const LANG=(()=>{try{const s=localStorage.getItem("schud_lang");if(s)return s}catch{}return(navigator.language||"fr").startsWith("fr")?"fr":"en"})();
+const EN={"SC HUD – éditeur": "SC HUD – editor", "Config propre à ce vaisseau": "Ship-specific config", "Thème de ce vaisseau": "This ship's theme", "Thèmes (style par constructeur)": "Themes (per-manufacturer style)", "Le thème est choisi d’après le constructeur du vaisseau (préfixe de sa classe : RSI_, DRAK_…). Les couleurs fournies sont des points de départ : ajuste-les pour coller à l’ambiance de chaque vaisseau.": "The theme is chosen from the ship's manufacturer (class prefix: RSI_, DRAK_…). The bundled colors are starting points: tweak them to match each ship's look.", "Vue du dessus (espace)": "Top view (space)", "Haut = devant toi, triangle blanc = ta tête. Glisse un panneau pour le déplacer ; la pastille (côté tête) l’oriente. Orange = panneau global, vert/jaune = blocs indépendants.": "Up = in front of you, white triangle = your head. Drag a panel to move it; the dot (head side) rotates it. Orange = global panel, green/yellow = independent blocks.", "Rechercher…": "Search…", "devant": "front", "global": "global", "Thème global :": "Global theme:", "Auto (constructeur du vaisseau)": "Auto (ship manufacturer)", "Aperçu :": "Preview:", "thème actuel": "current theme", "Modifier le thème :": "Edit theme:", "Accent (cadre, barres)": "Accent (frame, bars)", "Valeurs": "Values", "Libellés": "Labels", "Fond": "Background", "Opacité du fond (0-255)": "Background opacity (0-255)", "Cadre :": "Frame:", "Angles": "Corners", "Biseauté": "Chamfered", "Arrondi": "Rounded", "Filets": "Lines", "Barres :": "Bars:", "Segments": "Segments", "Continue": "Smooth", "Réinitialiser ce thème": "Reset this theme", "Détecté :": "Detected:", "thème": "theme", "Aucun vaisseau détecté": "No ship detected", "Largeur du panneau (m)": "Panel width (m)", "Distance (m)": "Distance (m)", "Hauteur (m)": "Height (m)", "Orientation (°)": "Orientation (°)", "Inclinaison (°)": "Tilt (°)", "Ancrer le panneau « espace » ici": "Anchor the “space” panel here", "Thème : auto": "Theme: auto", "Thème :": "Theme:", "Glisse une variable sur l’aperçu, puis clique un bloc pour le régler.": "Drag a variable onto the preview, then click a block to adjust it.", "Donnée (chemin)": "Data (path)", "Libellé": "Label", "Position X (px)": "X position (px)", "Position Y (px)": "Y position (px)", "Taille": "Size", "Multiplicateur": "Multiplier", "Unité": "Unit", "Décimales": "Decimals", "Largeur de la barre": "Bar width", "Valeur max de la barre": "Bar max value", "Couleur du thème": "Theme color", "Couleur": "Color", "Texte": "Text", "Barre": "Bar", "Ancrage : tête": "Anchor: head", "Ancrage : espace": "Anchor: space", "Indépendant du panneau global": "Independent of the global panel", "Largeur (m)": "Width (m)", "Décalage latéral (m)": "Side offset (m)", "Ré-ancrer ici (position + regard)": "Re-anchor here (position + gaze)", "Fixer dans l’espace ici (position + regard)": "Fix in space here (position + gaze)", "Ce bloc a son propre panneau : sa position X/Y dans l’éditeur n’a pas d’effet dans le casque.": "This block has its own panel: its X/Y position in the editor has no effect in the headset.", "Supprimer": "Delete", "Copier vers…": "Copy to…", "Vol": "Flight", "Boucliers et coque": "Shields & hull", "Quantum": "Quantum", "Énergie": "Power", "Armes": "Weapons", "Voyants": "Indicators", "Réglages de vol": "Flight settings", "Vaisseau": "Ship", "Joueur": "Player", "Environnement": "Environment", "Contrat": "Contract", "Jeu et performances": "Game & performance", "Technique": "Technical", "Vitesse": "Speed", "Cap": "Heading", "Altitude": "Altitude", "Altitude radar": "Radar altitude", "Vitesse verticale": "Vertical speed", "Densité atmosphérique": "Atmospheric density", "Carburant hydrogène": "Hydrogen fuel", "Carburant quantum": "Quantum fuel", "Force G": "G-force", "Force G max": "G-force max", "Boost actif": "Boost active", "Boost : puissance": "Boost: output", "Boost : réserve": "Boost: reserve", "Boost critique": "Boost critical", "Posé au sol": "Landed", "Train d’atterrissage": "Landing gear", "VTOL": "VTOL", "Transformation": "Transformation", "Mode (SCM / NAV)": "Mode (SCM / NAV)", "Mode : prêt": "Mode: ready", "Boucliers (total)": "Shields (total)", "Boucliers (4 faces)": "Shields (4 faces)", "Bouclier": "Shield", "face": "face", "avant": "front", "arrière": "back", "gauche": "left", "droite": "right", "Coque (santé)": "Hull (health)", "Quantum : état": "Quantum: state", "Quantum : préchauffe": "Quantum: spool-up", "Quantum : calibration": "Quantum: calibration", "Quantum : destination": "Quantum: destination", "Quantum : destination (id)": "Quantum: destination (id)", "Quantum : temps restant": "Quantum: time remaining", "Quantum : distance restante": "Quantum: distance remaining", "Alimentation :": "Power:", "générateurs": "power plants", "moteurs": "engines", "armes": "weapons", "refroidisseurs": "coolers", "support vie": "life support", "gravité": "gravity", "capteurs": "sensors", "générateurs de bouclier": "shield generators", "émetteurs de bouclier": "shield emitters", "Voyant": "Indicator", "énergie": "power", "propulseurs": "thrusters", "boucliers": "shields", "refroidissement": "cooling", "quantum": "quantum", "radar": "radar", "proximité": "proximity", "impact": "impact", "missile": "missile", "Couplé": "Coupled", "Compensation gravité": "Gravity compensation", "Croisière": "Cruise", "Limiteur de vitesse": "Speed limiter", "Assistance proximité": "Proximity assist", "Assistance proximité (atterrissage)": "Proximity assist (landing)", "Stabilité": "Stability", "Noyau": "Core", "Compensation vent": "Wind compensation", "Comportement des commandes": "Command behaviour", "disponible": "available", "actif": "active", "Frein spatial → boost": "Space brake → boost", "HUD avancé SCM": "Advanced HUD SCM", "HUD avancé NAV": "Advanced HUD NAV", "HUD avancé : étiquettes": "Advanced HUD: labels", "Prédiction de trajectoire": "Course prediction", "G-Safe coupé par le boost": "G-Safe cut by boost", "Amplification de lumière": "Light amplification", "Nom du vaisseau": "Ship name", "Classe (identifiant)": "Class (identifier)", "Constructeur": "Manufacturer", "Type de véhicule": "Vehicle type", "Lumières allumées": "Lights on", "Portes : ouverture": "Doors: open state", "Portes : verrouillage": "Doors: lock state", "Préréglage d’armes": "Weapon preset", "Préréglage n°": "Preset #", "Tourelle : amplification de lumière": "Turret: light amplification", "Armes :": "Weapons:", "convergence de secours": "fallback convergence", "interface agrandie": "magnified UI", "lignes de précision": "precision lines", "tir décalé": "staggered fire", "pips de retard": "lag pips", "pip unique": "single pip", "pips estompés": "fading pips", "gimbals verrouillés": "gimbals locked", "Santé": "Health", "Oxygène": "Oxygen", "Faim": "Hunger", "Soif": "Thirst", "Température corporelle": "Body temperature", "max": "max", "Rythme cardiaque": "Heart rate", "Gravité subie": "Gravity felt", "Pression": "Pressure", "Intoxication": "Intoxication", "Déplacement (pied / EVA / assis)": "Locomotion (foot / EVA / seated)", "Rôle d’équipage": "Crew role", "Siège": "Seat", "Solde aUEC": "aUEC balance", "Mode opérateur": "Operator mode", "Niveau CrimeStat": "CrimeStat level", "Nom du joueur": "Player name", "Juridiction": "Jurisdiction", "Zone d’armistice": "Armistice zone", "Température extérieure": "External temperature", "Radiation ambiante": "Ambient radiation", "Atmosphère respirable": "Breathable atmosphere", "Contrat : titre": "Contract: title", "Contrat : donneur": "Contract: giver", "Contrat : objectif": "Contract: objective", "Contrat : objectifs faits": "Contract: objectives done", "Contrat : objectifs au total": "Contract: objectives total", "Contrat : fin (horodatage)": "Contract: end (timestamp)", "Contrat : identifiant": "Contract: id", "Contrat : révision": "Contract: revision", "État du jeu": "Game state", "Menu ouvert": "Menu open", "Mode de jeu": "Game mode", "FPS (option Debug Info)": "FPS (Debug Info option)", "Temps d’image": "Frame time", "Thread principal": "Main thread", "Thread de rendu": "Render thread", "GPU": "GPU", "VRAM utilisée": "VRAM used", "VRAM disponible": "VRAM available", "Ping": "Ping", "Perte de paquets": "Packet loss", "Débit entrant": "Incoming bitrate", "Débit sortant": "Outgoing bitrate", "FPS serveur": "Server FPS", "Saccades serveur": "Server hitches", "Shard": "Shard", "Shard (id)": "Shard (id)", "N° de trame": "Frame #", "Horodatage du jeu": "Game timestamp", "Vitesse (km/h)": "Speed (km/h)", "Arme": "Weapon", "nom": "name", "alimentée": "powered", "prête à tirer": "ready to fire", "dans le préréglage": "in preset", "Contre-mesure": "Countermeasure", "quantité": "amount", "type": "type", "Lieu, niveau": "Location, level", "Événement": "Event", "Clic droit : menu · Poignée jaune : redimensionner · Alt : sans aimantation · Suppr, flèches (Maj = ×10), Ctrl+D / C / V / Z / Y": "Right-click: menu · Yellow handle: resize · Alt: disable snapping · Del, arrows (Shift = ×10), Ctrl+D / C / V / Z / Y", "Coller": "Paste", "Dupliquer": "Duplicate", "Copier": "Copy", "Suppr": "Del", "Centrer horizontalement": "Center horizontally", "Centrer verticalement": "Center vertically", "Amener devant": "Bring to front", "Envoyer derrière": "Send to back", "Taille par défaut": "Default size", "Copier vers": "Copy to", "Utilise une disposition séparée pour le vaisseau détecté": "Uses a separate layout for the detected ship", "Annuler (Ctrl+Z)": "Undo (Ctrl+Z)", "Rétablir (Ctrl+Y)": "Redo (Ctrl+Y)", "Aide et raccourcis": "Help & shortcuts", "Panneau global": "Global panel", "Glisse une variable depuis la liste de droite · clic droit : menu · poignée jaune : redimensionner · Alt : sans aimantation": "Drag a variable from the list on the right · right-click: menu · yellow handle: resize · Alt: no snapping", "Zoom avant": "Zoom in", "Zoom arrière": "Zoom out", "Tout afficher": "Fit all", "Centrer sur moi": "Center on me", "Réinitialiser la vue": "Reset view", "Haut = devant toi, triangle blanc = ta tête. Glisse un panneau pour le déplacer ; la pastille l’oriente autour de son centre. Molette : zoom · glisser le fond : déplacer la vue · double-clic sur un panneau : zoom dessus.": "Up = in front of you, white triangle = your head. Drag a panel to move it; the dot rotates it around its own center. Wheel: zoom · drag the background: pan · double-click a panel: zoom to it.", "Raccourcis clavier": "Keyboard shortcuts", "Fermer": "Close", "Enregistrement…": "Saving…", "✓ Enregistré": "✓ Saved", "Panneaux :": "Panels:", "Thème global": "Global theme", "Aperçu": "Preview", "Modifier un thème": "Edit a theme", "Cadre": "Frame", "Barres": "Bars", "Ajouter un constructeur": "Add a manufacturer", "Code du constructeur (ex. KRIG)": "Manufacturer code (e.g. KRIG)", "Créer": "Create", "Créer un thème pour": "Create a theme for", "Par défaut": "Default", "Crusader Industries (ancien code)": "Crusader Industries (old code)", "Quand le panneau suit la tête": "When the panel follows your head", "Quand le panneau est fixé dans l’espace": "When the panel is fixed in space", "Gauche / droite (m)": "Left / right (m)", "Profondeur (m) · négatif = devant": "Depth (m) · negative = in front", "Donnée": "Data", "Affichage": "Display", "Position à l’écran": "On-screen position", "Panneau 3D": "3D panel", "Indépendant (panneau à part)": "Independent (own panel)", "Ancrage": "Anchor", "Tête": "Head", "Espace": "Space", "Utilise le panneau global « espace » (voir « Panneau global »).": "Uses the global “space” panel (see “Global panel”).", "Suit le panneau global. Active « Indépendant » pour lui donner son propre panneau.": "Follows the global panel. Enable “Independent” to give it its own panel.", "Réinitialiser la position": "Reset position", "Basculer l’ancrage tête / espace": "Toggle anchor head / space", "Rendre indépendant": "Make independent", "Désactiver l’indépendance": "Make dependent again", "Menu du bloc (dupliquer, supprimer, ancrage…)": "Block menu (duplicate, delete, anchor…)", "Supprimer le bloc": "Delete the block", "Déplacer de 1 px · 10 px": "Move by 1 px · 10 px", "Dupliquer · copier · coller": "Duplicate · copy · paste", "Annuler · rétablir": "Undo · redo", "Basculer l’ancrage tête ↔ espace": "Toggle anchor head ↔ space", "Indépendant : activer / désactiver": "Independent: on / off", "Désactiver l’aimantation": "Disable snapping", "Désélectionner": "Deselect", "Zoom ; glisser le fond pour déplacer la vue": "Zoom; drag the background to pan", "Clic droit": "Right-click", "Flèches · Maj+flèches": "Arrows · Shift+arrows", "Alt (en déplaçant)": "Alt (while dragging)", "Échap": "Esc", "Molette (vue du dessus)": "Wheel (top view)", "Visibilité": "Visibility", "Masquer quand la valeur atteint un seuil": "Hide when the value reaches a threshold", "Masquer si la valeur est": "Hide if the value is", "≥ seuil (pleine)": "≥ threshold (full)", "≤ seuil (vide)": "≤ threshold (empty)", "Seuil (vide = valeur max)": "Threshold (blank = max value)", "Masquer quand il n’y a pas de valeur (vide ou 0)": "Hide when there is no value (empty or 0)", "Sans seuil, la valeur max de l’objet est utilisée (ex. santé maximale, 100 % pour une barre). Le seuil s’exprime comme la valeur affichée (après multiplicateur). L’aperçu montre toujours tous les blocs ; le masquage s’applique dans le casque.": "Without a threshold, the object's max value is used (e.g. max health, 100 % for a bar). The threshold is expressed like the displayed value (after multiplier). The preview always shows every block; hiding applies in the headset.", "masquage conditionnel": "conditional hiding", "Vue de face (3D)": "Front view (3D)", "Suivre ma tête": "Follow my head", "Champ de vision": "Field of view", "Ancrer ici (regard actuel)": "Anchor here (current gaze)", "Ancrage tête": "Head anchor", "Place le panneau sélectionné à l’endroit où tu regardes (touche A)": "Places the selected panel where you are looking (key A)", "Retour en ancrage tête (touche H)": "Back to head anchor (key H)", "Ce que tu vois dans le casque, du point de vue de ta tête. Glisse un panneau pour le déplacer ; molette : plus près / plus loin ; Ctrl+molette : largeur ; Maj+glisser : l’orienter (espace) ; clic droit : menu. Bouge la tête dans le casque puis appuie sur A pour poser le panneau là où tu regardes.": "What you see in the headset, from your head's point of view. Drag a panel to move it; wheel: closer / farther; Ctrl+wheel: width; Shift+drag: orient it (space); right-click: menu. Move your head in the headset, then press A to drop the panel where you are looking.", "Panneaux indépendants :": "Independent panels:", "SteamVR : tête non détectée (vue par défaut)": "SteamVR: head not detected (default view)", "Les panneaux indépendants se placent dans la vue de face (3D).": "Independent panels are placed in the front view (3D).", "Glisse une variable depuis la liste de droite · clic droit : menu · poignée jaune : redimensionner · Alt : sans aimantation. Les panneaux indépendants se placent dans la vue de face (3D).": "Drag a variable from the list on the right · right-click: menu · yellow handle: resize · Alt: no snapping. Independent panels are placed in the front view (3D).", "Ancrer ici : place le panneau là où tu regardes (position + regard)": "Anchor here: puts the panel where you are looking (position + gaze)", "Repasser en ancrage tête": "Back to head anchor", "Glisser (vue de face)": "Drag (front view)", "Déplacer le panneau · molette : distance · Ctrl+molette : largeur · Maj+glisser : orienter": "Move the panel · wheel: distance · Ctrl+wheel: width · Shift+drag: orient"};
+const T=s=>{if(LANG!="en"||typeof s!="string")return s;const t=s.trim(),r=EN[t];return r===undefined?s:s.replace(t,r)};
+if(LANG=="en"){const ap=Element.prototype.append;Element.prototype.append=function(...a){return ap.apply(this,a.map(x=>typeof x=="string"?T(x):x))}}
+const MODES=["SCM","NAV","FOOT","SAL","MIN"],$=id=>document.getElementById(id);
+let cfg,st={paths:[],mode:"",ship:""},mode="SCM",sel=-1,timer,busy;
+const api=(u,m,b)=>fetch(u,{method:m||"GET",headers:{"X-ScHud":"1"},body:b&&JSON.stringify(b)});
+const own=()=>mode!="FOOT"&&st.ship&&cfg.ships[st.ship]?.enabled?cfg.ships[st.ship]:null;
+const view=()=>own()?.modes[mode]??cfg.default[mode]??[];
+function edit(){const s=own();return s?s.modes[mode]??=structuredClone(cfg.default[mode]??[]):cfg.default[mode]??=[]}
+function el(tag,props,parent){if(props&&typeof props.textContent=="string")props={...props,textContent:T(props.textContent)};const e=Object.assign(document.createElement(tag),props);parent?.append(e);return e}
+async function syncPoses(){
+  const n=await (await api("/api/layout")).json();
+  const walk=c=>[...Object.values(c.default??{}),...Object.values(c.ships??{}).flatMap(s=>Object.values(s.modes??{}))].flat();
+  const src={};walk(n).forEach(b=>{if(b.id)src[b.id]=b});
+  walk(cfg).forEach(b=>{const s=src[b.id];if(b.id&&s){b.pose=s.pose;b.anchor=s.anchor}});cfg.space=n.space}
+async function flush(){clearTimeout(timer);await api("/api/layout","PUT",cfg);$("saved").textContent=T("✓ Enregistré")}
+// ---------- historique + sauvegarde
+let cur=null,hold=false,ht,undoS=[],redoS=[];
+function histPush(){if(cur===null)cur=JSON.stringify(cfg);
+  if(!hold){undoS.push(cur);if(undoS.length>100)undoS.shift();redoS=[]}
+  hold=true;clearTimeout(ht);ht=setTimeout(()=>{hold=false;cur=JSON.stringify(cfg)},500)}
+function save(){histPush();$("saved").textContent=T("Enregistrement…");clearTimeout(timer);
+  timer=setTimeout(async()=>{await api("/api/layout","PUT",cfg);$("saved").textContent=T("✓ Enregistré");preview()},200)}
+// ---------- géométrie des panneaux « espace » : pose absolue (centre + orientation)
+let drag=null,pan=null,boxes=[],previewTheme="";
+const NP={abs:true,x:0,y:1,z:-1,yaw:0,pitch:0};
+function geo(sp,d,ox,oy){
+  let fx,fy,fz,x,y,z;
+  if(sp.abs){const cp=Math.cos(sp.pitch||0);fx=-Math.sin(sp.yaw||0)*cp;fy=Math.sin(sp.pitch||0);fz=-Math.cos(sp.yaw||0)*cp;x=sp.x||0;y=sp.y??1;z=sp.z||0}
+  else if(sp.base){fx=sp.fx||0;fy=sp.fy||0;fz=sp.fz??-1;const l=Math.hypot(fx,fy,fz)||1;fx/=l;fy/=l;fz/=l;
+    const r=Math.hypot(-fz,fx)||1;x=sp.hx+fx*d+(-fz/r)*ox;z=sp.hz+fz*d+(fx/r)*ox;y=sp.hy+fy*d+(oy||0)}
+  else{const a=sp.yaw||0;fx=-Math.sin(a);fy=0;fz=-Math.cos(a);x=sp.x||0;y=sp.y??1;z=sp.z||0}
+  let rx=-fz,rz=fx;const rl=Math.hypot(rx,rz)||1;rx/=rl;rz/=rl;
+  return{x,y,z,fx,fy,fz,rx,rz}}
+function toAbs(p){const sp=p.sp;if(sp.abs)return;const g=geo(sp,p.d,p.ox,p.oy);
+  Object.assign(sp,{abs:true,base:false,x:g.x,y:g.y,z:g.z,yaw:Math.atan2(-g.fx,-g.fz),pitch:Math.asin(Math.max(-1,Math.min(1,g.fy)))})}
+const selK=()=>sel>=0?String(sel):"g";
+function panels(){
+  const out=[{k:"g",label:T("global"),sp:(cfg.space??={...NP}),w:cfg.width??0.9,d:cfg.distance??1,ox:0,oy:cfg.offsetY??-0.05,c:"#f80"}];
+  view().forEach((b,i)=>{if(b.own&&b.id&&b.anchor=="space")out.push({k:String(i),label:b.label||b.data.split(".").pop(),sp:(b.pose??={...NP}),w:b.pWidth??0.5,d:b.pDistance??1,ox:b.pOffsetX??0,oy:b.pOffsetY??-0.05,c:"#6f6"})});
+  return out}
+const movePanel=(p,x,z)=>{toAbs(p);p.sp.x=x;p.sp.z=z};
+function turnPanel(p,qx,qz){toAbs(p);const g=geo(p.sp);let vx=g.x-qx,vz=g.z-qz;const l=Math.hypot(vx,vz);if(l<0.05)return;vx/=l;vz/=l;p.sp.yaw=Math.atan2(-vx,-vz)}
+function angles(p){const g=geo(p.sp,p.d,p.ox,p.oy);return{yaw:Math.round(Math.atan2(-g.fx,-g.fz)*1800/Math.PI)/10,pitch:Math.round(Math.asin(Math.max(-1,Math.min(1,g.fy)))*1800/Math.PI)/10}}
+function setAngles(p,yawDeg,pitchDeg){toAbs(p);p.sp.yaw=yawDeg*Math.PI/180;p.sp.pitch=pitchDeg*Math.PI/180}
+const freshPanel=k=>{if(k!="g")edit();return panels().find(x=>x.k==String(k))};
+// ---------- vue du dessus avec zoom
+let tvv={cx:0,cz:0,s:100},chipSig="";
+const tX=m=>(m-tvv.cx)*tvv.s+250,tZ=m=>(m-tvv.cz)*tvv.s+250;
+function drawTop(){
+  const svg=$("tv");if(!svg||!cfg)return;let h="";const s=tvv.s,half=250/s;
+  const stp=s<45?1:s<120?.5:s<400?.1:.05;
+  for(let k=Math.ceil((tvv.cx-half)/stp);k<=Math.floor((tvv.cx+half)/stp);k++){const m=k*stp,v=tX(m),maj=Math.abs(m-Math.round(m))<1e-6;
+    h+=`<line x1="${v}" y1="0" x2="${v}" y2="500" stroke="${Math.abs(m)<1e-6?"#2c4054":maj?"#1d2b38":"#131c25"}"/>`;
+    if(maj)h+=`<text x="${v+3}" y="496" fill="#4b6275" font-size="10">${m}</text>`}
+  for(let k=Math.ceil((tvv.cz-half)/stp);k<=Math.floor((tvv.cz+half)/stp);k++){const m=k*stp,v=tZ(m),maj=Math.abs(m-Math.round(m))<1e-6;
+    h+=`<line x1="0" y1="${v}" x2="500" y2="${v}" stroke="${Math.abs(m)<1e-6?"#2c4054":maj?"#1d2b38":"#131c25"}"/>`;
+    if(maj)h+=`<text x="3" y="${v-3}" fill="#4b6275" font-size="10">${m}</text>`}
+  h+=`<text x="250" y="14" fill="#678" font-size="12" text-anchor="middle">${T("devant")}</text><circle cx="${tX(0)}" cy="${tZ(0)}" r="4" fill="#678"/>`;
+  const t=st.hmd;
+  if(t){const l=Math.hypot(t.fx,t.fz)||1,fx=t.fx/l,fz=t.fz/l,px=tX(t.x),pz=tZ(t.z);
+    h+=`<polygon fill="#fff" points="${px+fx*14},${pz+fz*14} ${px-fx*7-fz*8},${pz-fz*7+fx*8} ${px-fx*7+fz*8},${pz-fz*7-fx*8}"/>`}
+  const sk=selK(),list=panels();
+  [...list].sort((a,b)=>(a.k==sk)-(b.k==sk)).forEach(p=>{const g=geo(p.sp,p.d,p.ox,p.oy),sx=tX(g.x),sy=tZ(g.z),a=Math.atan2(g.rz,g.rx)*180/Math.PI,hl=Math.hypot(g.fx,g.fz)||1,ux=-g.fx/hl,uz=-g.fz/hl,W=Math.max(8,p.w*s),on=p.k==sk;
+    h+=`<g transform="translate(${sx} ${sy}) rotate(${a})"><rect data-k="${p.k}" data-t="move" x="${-W/2-4}" y="-11" width="${W+8}" height="22" fill="transparent" style="cursor:move"/><rect data-k="${p.k}" data-t="move" x="${-W/2}" y="-5" width="${W}" height="10" rx="3" fill="${p.c}" fill-opacity="${on?1:.7}" stroke="${on?"#fff":"none"}" stroke-width="2" style="cursor:move;pointer-events:none"/></g>`+
+      `<line x1="${sx}" y1="${sy}" x2="${sx+ux*34}" y2="${sy+uz*34}" stroke="${p.c}" stroke-dasharray="3 3"/>`+
+      `<circle data-k="${p.k}" data-t="rot" cx="${sx+ux*34}" cy="${sy+uz*34}" r="8" fill="#0d1117" stroke="${p.c}" stroke-width="2" style="cursor:crosshair"/>`+
+      `<text x="${sx}" y="${sy-12}" fill="${p.c}" font-size="12" text-anchor="middle" style="pointer-events:none">${String(p.label).replace(/[<&]/g,"")}</text>`});
+  fvLayout();svg.innerHTML=h;$("tvz").textContent=`${(s/100).toFixed(2)}×`;
+  const sig=list.map(p=>p.k+p.label).join("|")+sk;if(sig!=chipSig){chipSig=sig;
+    $("tvlist").replaceChildren(document.createTextNode(T("Panneaux :")+" "),...list.map(p=>{const b=el("button",{className:p.k==sk?"on":"",onclick:()=>{pickPanel(p.k);focusPanel(p.k)}});el("i",{style:`background:${p.c}`},b);b.append(" "+p.label);return b}))}}
+function pickPanel(k){if(k=="g")sel=-1;else{sel=+k;edit()}handles();inspector();drawTop()}
+function focusPanel(k){const p=panels().find(x=>x.k==k);if(!p)return;const g=geo(p.sp,p.d,p.ox,p.oy);tvv.cx=g.x;tvv.cz=g.z;tvv.s=Math.max(tvv.s,250);drawTop()}
+function fitAll(){const pts=panels().map(p=>{const g=geo(p.sp,p.d,p.ox,p.oy);return[g.x,g.z]});if(st.hmd)pts.push([st.hmd.x,st.hmd.z]);pts.push([0,0]);
+  const xs=pts.map(a=>a[0]),zs=pts.map(a=>a[1]),mnx=Math.min(...xs),mxx=Math.max(...xs),mnz=Math.min(...zs),mxz=Math.max(...zs);
+  tvv.cx=(mnx+mxx)/2;tvv.cz=(mnz+mxz)/2;tvv.s=Math.max(20,Math.min(600,440/Math.max(.8,mxx-mnx,mxz-mnz)));drawTop()}
+function tvPoint(e){const r=$("tv").getBoundingClientRect(),px=(e.clientX-r.left)/r.width*500,pz=(e.clientY-r.top)/r.height*500;return[(px-250)/tvv.s+tvv.cx,(pz-250)/tvv.s+tvv.cz,px,pz]}
+function zoomBy(f,px=250,pz=250){const mx=(px-250)/tvv.s+tvv.cx,mz=(pz-250)/tvv.s+tvv.cz;tvv.s=Math.min(2000,Math.max(20,tvv.s*f));tvv.cx=mx-(px-250)/tvv.s;tvv.cz=mz-(pz-250)/tvv.s;drawTop()}
+$("tv").onpointerdown=e=>{
+  const t=e.target.closest("[data-k]");
+  if(!t){pan={x:e.clientX,y:e.clientY,cx:tvv.cx,cz:tvv.cz};$("tv").setPointerCapture(e.pointerId);e.preventDefault();return}
+  const k=t.dataset.k;pickPanel(k);
+  const p=panels().find(x=>x.k==k);if(!p)return;
+  const[mx,mz]=tvPoint(e),g=geo(p.sp,p.d,p.ox,p.oy);
+  drag={k,mode:t.dataset.t,dx:g.x-mx,dz:g.z-mz};$("tv").setPointerCapture(e.pointerId);e.preventDefault()};
+$("tv").onpointermove=e=>{
+  if(pan){const r=$("tv").getBoundingClientRect(),f=500/r.width;tvv.cx=pan.cx-(e.clientX-pan.x)*f/tvv.s;tvv.cz=pan.cz-(e.clientY-pan.y)*f/tvv.s;drawTop();return}
+  if(!drag)return;const p=panels().find(x=>x.k==drag.k);if(!p)return;const[mx,mz]=tvPoint(e),q=tvv.s>=400?200:100;
+  if(drag.mode=="move")movePanel(p,Math.round((mx+drag.dx)*q)/q,Math.round((mz+drag.dz)*q)/q);else turnPanel(p,mx,mz);
+  drawTop();save()};
+$("tv").onpointerup=()=>{pan=null;const k=drag?.k;drag=null;if(k=="g")globUI();else if(k!=null)inspector()};
+$("tv").addEventListener("wheel",e=>{e.preventDefault();const[,,px,pz]=tvPoint(e);zoomBy(Math.exp(-e.deltaY*0.0016),px,pz)},{passive:false});
+$("tv").ondblclick=e=>{const t=e.target.closest("[data-k]");if(t)focusPanel(t.dataset.k)};
+$("tvin").onclick=()=>zoomBy(1.4);$("tvout").onclick=()=>zoomBy(1/1.4);$("tvfit").onclick=fitAll;
+$("tvme").onclick=()=>{if(st.hmd){tvv.cx=st.hmd.x;tvv.cz=st.hmd.z;drawTop()}};
+$("tvreset").onclick=()=>{tvv={cx:0,cz:0,s:100};drawTop()};
+// ---------- composants d'interface
+function mkSelect(parent,opts,value,change){const s=el("select",{onchange:ev=>change(ev.target.value)},parent);opts.forEach(([v,n])=>el("option",{value:v,textContent:n},s));s.value=value;return s}
+function segmented(parent,opts,value,change){const d=el("div",{className:"seg"},parent);opts.forEach(([v,n])=>el("button",{textContent:n,className:v==value?"on":"",onclick:()=>change(v)},d));return d}
+function toggle(parent,label,checked,change){const l=el("label",{className:"sw"},parent);el("input",{type:"checkbox",checked,onchange:e=>change(e.target.checked)},l);el("span",{},l);l.append(label);return l}
+function btn(parent,label,fn,cls){return el("button",{textContent:label,onclick:fn,className:cls||""},parent)}
+const openS={};
+function sec(parent,title,def=true){const d=el("details",{className:"card",open:openS[title]??def},parent);el("summary",{textContent:title},d);d.ontoggle=()=>openS[title]=d.open;return el("div",{className:"body"},d)}
+function slider(parent,label,val,min,max,step,unit,change){
+  const l=el("label",{className:"f sl"},parent);el("span",{textContent:label},l);
+  const r=el("input",{type:"range",min,max,step,value:val},l);
+  const n=el("input",{type:"number",step,value:Math.round(val*1000)/1000},l);
+  r.oninput=()=>{n.value=r.value;change(+r.value)};
+  n.onchange=()=>{const v=+n.value;if(Number.isFinite(v)){r.value=v;change(v)}};
+  return l}
+function field(parent,obj,key,label,type,def,change,sl){
+  if(sl&&type=="number")return slider(parent,label,obj[key]??def,sl[0],sl[1],sl[2],sl[3],change);
+  const l=el("label",{className:"f"},parent);el("span",{textContent:label},l);
+  el("input",{type,step:"any",value:obj[key]??def,onchange:e=>change(type=="number"?+e.target.value:e.target.value)},l)}
+function angleSliders(parent,k){
+  const p=freshPanel(k);if(!p)return;const a=angles(p);
+  slider(parent,"Orientation (°)",a.yaw,-180,180,0.5,"°",v=>{const q=freshPanel(k),c=angles(q);setAngles(q,v,c.pitch);save();drawTop()});
+  slider(parent,"Inclinaison (°)",a.pitch,-90,90,0.5,"°",v=>{const q=freshPanel(k),c=angles(q);setAngles(q,c.yaw,v);save();drawTop()})}
+function posSliders(parent,k){
+  const p=freshPanel(k);if(!p)return;toAbs(p);const sp=p.sp,set=key=>v=>{const q=freshPanel(k);toAbs(q);q.sp[key]=v;save();drawTop()};
+  slider(parent,"Gauche / droite (m)",sp.x,-6,6,0.01," m",set("x"));
+  slider(parent,"Hauteur (m)",sp.y,-1,3.5,0.01," m",set("y"));
+  slider(parent,"Profondeur (m) · négatif = devant",sp.z,-6,6,0.01," m",set("z"))}
+// ---------- thèmes : noms des constructeurs
+const BRANDS={DEFAULT:"Par défaut",AEGS:"Aegis Dynamics",ANVL:"Anvil Aerospace",ARGO:"ARGO Astronautics",CNOU:"Consolidated Outland",CRSD:"Crusader Industries",CRUS:"Crusader Industries (ancien code)",DRAK:"Drake Interplanetary",GREY:"Grey’s Market",KRIG:"Kruger Intergalactic",MRAI:"Mirai",MISC:"MISC",ORIG:"Origin Jumpworks",RSI:"Roberts Space Industries",AOPA:"Aopoa",BANU:"Banu Souli",ESPR:"Esperia",GAMA:"Gatac Manufacture",VNDU:"Vanduul",GRIN:"Greycat Industrial",TMBL:"Tumbril Land Systems"};
+const brandName=c=>BRANDS[c]?`${T(BRANDS[c])} (${c})`:c;
+const themeOf=c=>cfg.themes?.[c]??st.defauts?.[c]??st.defauts?.DEFAULT??{};
+const codes=()=>{const a=[...new Set([...Object.keys(st.defauts??{}),...Object.keys(cfg.themes??{})])];return a.sort((x,y)=>x=="DEFAULT"?-1:y=="DEFAULT"?1:brandName(x).localeCompare(brandName(y)))};
+function themesUI(){
+  const box=$("themes");box.replaceChildren();if(!st.defauts)return;const cs=codes(),co=cs.map(c=>[c,brandName(c)]);
+  const l1=el("label",{className:"f"},box);el("span",{textContent:"Thème global"},l1);mkSelect(l1,[["auto",T("Auto (constructeur du vaisseau)")],...co],cfg.theme??"auto",v=>{cfg.theme=v;save();preview()});
+  const l2=el("label",{className:"f"},box);el("span",{textContent:"Aperçu"},l2);mkSelect(l2,[["",T("thème actuel")],...co],previewTheme,v=>{previewTheme=v;preview()});
+  el("div",{className:"sub",textContent:"Modifier un thème"},box);
+  const ed=el("div",{},box);let cur=cs.includes(st.theme)?st.theme:"DEFAULT";
+  const render=()=>{
+    ed.replaceChildren();const l=el("label",{className:"f"},ed);el("span",{textContent:"Constructeur"},l);mkSelect(l,co,cur,v=>{cur=v;render()});
+    const t=themeOf(cur),w=(k,v)=>{(cfg.themes??={})[cur]={...themeOf(cur),[k]:v};save();preview()};
+    [["accent","Accent (cadre, barres)"],["value","Valeurs"],["label","Libellés"],["panel","Fond"]].forEach(([k,n])=>field(ed,t,k,n,"color","#ffffff",v=>w(k,v)));
+    field(ed,t,"panelAlpha","Opacité du fond (0-255)","number",170,v=>w("panelAlpha",v),[0,255,1,""]);
+    const r1=el("div",{className:"row"},ed);r1.append(T("Cadre")+" ");segmented(r1,[["bracket",T("Angles")],["chamfer",T("Biseauté")],["round",T("Arrondi")],["line",T("Filets")]],t.frame??"bracket",v=>{w("frame",v);render()});
+    const r2=el("div",{className:"row"},ed);r2.append(T("Barres")+" ");segmented(r2,[["seg",T("Segments")],["smooth",T("Continue")]],t.bar??"seg",v=>{w("bar",v);render()});
+    btn(ed,"Réinitialiser ce thème",()=>{delete cfg.themes?.[cur];save();render();preview()})};
+  render();
+  el("div",{className:"sub",textContent:"Ajouter un constructeur"},box);
+  const row=el("div",{className:"row"},box),inp=el("input",{placeholder:T("Code du constructeur (ex. KRIG)"),style:"width:190px"},row);
+  btn(row,"Créer",()=>{const c=inp.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");if(!c)return;(cfg.themes??={})[c]={...themeOf("DEFAULT")};save();themesUI();draw()});
+  const pre=(st.ship||"").split("_")[0].toUpperCase();
+  if(pre&&!codes().includes(pre)){const r=el("div",{className:"row"},box);btn(r,T("Créer un thème pour")+" « "+pre+" »",()=>{(cfg.themes??={})[pre]={...themeOf("DEFAULT")};save();themesUI();draw()})}}
+const detText=s=>s.ship?`${T("Détecté :")} ${s.mode} – ${s.ship} – ${T("thème")} ${s.theme}`:T("Aucun vaisseau détecté");
+// ---------- panneau global
+function globUI(){
+  const g=$("glob");g.replaceChildren();
+  slider(g,"Largeur du panneau (m)",cfg.width??0.9,0.1,3,0.01," m",v=>{cfg.width=v;save();drawTop()});
+  el("div",{className:"sub",textContent:"Quand le panneau suit la tête"},g);
+  slider(g,"Distance (m)",cfg.distance??1,0.2,5,0.01," m",v=>{cfg.distance=v;save()});
+  slider(g,"Hauteur (m)",cfg.offsetY??-0.05,-1.5,1.5,0.01," m",v=>{cfg.offsetY=v;save()});
+  el("div",{className:"sub",textContent:"Quand le panneau est fixé dans l’espace"},g);
+  posSliders(g,"g");angleSliders(g,"g");
+  btn(g,"Ancrer le panneau « espace » ici",async()=>{histPush();await flush();await api("/api/anchor","POST");await syncPoses();globUI();drawTop()})}
+async function preview(){if(busy)return;busy=true;try{const r=await api("/api/preview"+(previewTheme?"?theme="+previewTheme:""),"POST",view().map(b=>b.own&&b.id?{...b,x:-5000,y:-5000}:b));if(r.ok){try{boxes=JSON.parse(r.headers.get("X-Boxes")||"[]")}catch{boxes=[]}URL.revokeObjectURL($("pv").src);$("pv").src=URL.createObjectURL(await r.blob());applyBoxes();fvImages()}}finally{busy=false}}
+function boxStyle(h,b,i){const bx=boxes[i];Object.assign(h.style,{left:b.x/10.24+"%",top:b.y/5.76+"%",width:(bx?bx.w:(b.size??28)*5)/10.24+"%",height:(bx?bx.h:(b.size??28)*1.8)/5.76+"%"})}
+function applyBoxes(){document.querySelectorAll("#cv .h").forEach((h,i)=>{const b=view()[i];if(b)boxStyle(h,b,i)})}
+function draw(){
+  $("tabs").replaceChildren(...MODES.map(m=>el("button",{textContent:m,className:m==mode?"on":"",onclick:()=>{mode=m;sel=-1;draw()}})));
+  $("own").disabled=!st.ship||mode=="FOOT";$("own").checked=!!own();
+  $("det").textContent=detText(st);
+  const ts=$("thm");ts.replaceChildren();ts.disabled=!st.ship;
+  [["auto",T("Thème : auto")],...codes().map(c=>[c,T("Thème :")+" "+brandName(c)])].forEach(([v,n])=>el("option",{value:v,textContent:n},ts));ts.value=cfg.ships[st.ship]?.theme||"auto";
+  handles();inspector();preview();drawTop();fvLayout()}
+function handles(){
+  $("cv").querySelectorAll(".h,.gd").forEach(x=>x.remove());
+  view().forEach((b,i)=>{const h=el("div",{className:"h"+(i==sel?" on":"")+(b.anchor=="space"?" sp":"")+(b.own?" own":"")+(b.hideOn||b.hideEmpty?" cond":""),title:b.data+(b.hideOn||b.hideEmpty?" ("+T("masquage conditionnel")+")":"")},$("cv"));
+    const place=b=>boxStyle(h,b,i);place(b);
+    if(b.own&&b.id)h.style.display="none";
+    if(i==sel){const g=el("div",{className:"rz"},h);g.onpointerdown=e=>resize(e,i,place)}
+    h.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();sel=i;handles();inspector();ctxMenu(e,i)};
+    h.onpointerdown=e=>{if(e.button!=0)return;e.preventDefault();document.activeElement?.blur?.();closeCtx();sel=i;inspector();
+      $("cv").querySelectorAll(".h").forEach(x=>x.classList.toggle("on",x==h));
+      if(!h.querySelector(".rz")){const g=el("div",{className:"rz"},h);g.onpointerdown=ev=>resize(ev,i,place)}
+      h.setPointerCapture(e.pointerId);const k=1024/$("cv").clientWidth,x0=b.x,y0=b.y;let c;
+      h.onpointermove=m=>{c??=edit()[i];let nx=x0+(m.clientX-e.clientX)*k,ny=y0+(m.clientY-e.clientY)*k,gx=null,gy=null;
+        if(!m.altKey){const bx=boxes[i]||{w:(c.size??28)*5,h:(c.size??28)*1.8};[nx,gx]=snap(nx,bx.w,"x",i);[ny,gy]=snap(ny,bx.h,"y",i)}
+        c.x=Math.round(nx);c.y=Math.round(ny);guides(gx,gy);place(c);save()};
+      h.onpointerup=()=>{h.onpointermove=null;handles();inspector()}}});ownChips()}
+function ownChips(){const d=$("ownlist");if(!d)return;d.replaceChildren();const l=view().map((b,i)=>[b,i]).filter(([b])=>b.own&&b.id);if(!l.length)return;d.append(T("Panneaux indépendants :")+" ");l.forEach(([b,i])=>{const x=el("button",{className:i==sel?"on":"",onclick:()=>pickPanel(String(i))},d);x.append((b.label||b.data.split(".").pop())+" · "+(b.anchor=="space"?T("Espace"):T("Tête")))})}
+const TH=8;
+function snap(v,size,axis,i){
+  const L=axis=="x"?1024:576,T0=[0,L/2,L],bl=view();
+  bl.forEach((o,j)=>{if(j==i)return;const bx=boxes[j];if(!bx)return;const p=o[axis],s=axis=="x"?bx.w:bx.h;T0.push(p,p+s/2,p+s)});
+  let best=null;
+  for(const t of T0)for(const m of [v,v+size/2,v+size]){const d=t-m;if(Math.abs(d)<=TH&&(best==null||Math.abs(d)<Math.abs(best.d)))best={d,t}}
+  return best?[v+best.d,best.t]:[v,null]}
+function guides(gx,gy){
+  $("cv").querySelectorAll(".gd").forEach(x=>x.remove());
+  if(gx!=null)el("div",{className:"gd",style:`left:${gx/10.24}%;top:0;width:1px;height:100%`},$("cv"));
+  if(gy!=null)el("div",{className:"gd",style:`top:${gy/5.76}%;left:0;height:1px;width:100%`},$("cv"))}
+function resize(e,i,place){
+  e.stopPropagation();e.preventDefault();const g=e.currentTarget;g.setPointerCapture(e.pointerId);
+  const b=view()[i],bx=boxes[i]||{w:(b.size??28)*5},w0=Math.max(20,bx.w),s0=b.size??28,bw0=b.width??180,k=1024/$("cv").clientWidth;let c;
+  g.onpointermove=m=>{c??=edit()[i];const r=Math.max(.2,(w0+(m.clientX-e.clientX)*k)/w0);
+    c.size=Math.max(8,Math.min(200,Math.round(s0*r)));if(c.type=="bar")c.width=Math.max(20,Math.min(1000,Math.round(bw0*r)));place(c);save()};
+  g.onpointerup=()=>{g.onpointermove=null;handles();inspector()}}
+// ---- menu contextuel & actions d'édition
+const newId=()=>crypto.randomUUID().slice(0,8);
+let clip=null;
+function closeCtx(){document.getElementById("ctx")?.remove()}
+function cloneBlock(b){const c=structuredClone(b);c.x=(c.x??0)+16;c.y=(c.y??0)+16;if(c.own)c.id=newId();return c}
+function dupBlock(i){const l=edit();l.push(cloneBlock(l[i]));sel=l.length-1;save();draw()}
+function delBlock(i){edit().splice(i,1);sel=-1;save();draw()}
+function pasteBlock(x,y){if(!clip)return;const l=edit(),c=cloneBlock(clip);if(x!=null){c.x=Math.round(x);c.y=Math.round(y)}l.push(c);sel=l.length-1;save();draw()}
+function copyTo(i,m){const s=own();const dst=s?s.modes[m]??=structuredClone(cfg.default[m]??[]):cfg.default[m]??=[];const c=structuredClone(view()[i]);if(c.own)c.id=newId();dst.push(c);save()}
+function center(i,axis){const c=edit()[i],bx=boxes[i]||{w:200,h:60};if(axis=="x")c.x=Math.round((1024-bx.w)/2);else c.y=Math.round((576-bx.h)/2);save();draw()}
+function reorder(i,front){const l=edit(),[c]=l.splice(i,1);front?l.push(c):l.unshift(c);sel=front?l.length-1:0;save();draw()}
+function ctxMenu(e,i){
+  closeCtx();const m=el("div",{id:"ctx"},document.body),it=[];
+  if(i==null){if(clip)it.push(["Coller","Ctrl+V",()=>{const r=$("cv").getBoundingClientRect();pasteBlock((e.clientX-r.left)*1024/r.width,(e.clientY-r.top)*576/r.height)}])}
+  else{
+    it.push(["Dupliquer","Ctrl+D",()=>dupBlock(i)],["Copier","Ctrl+C",()=>{clip=structuredClone(view()[i])}],["Supprimer","Suppr",()=>delBlock(i)],null,
+      ["Ancrer ici (regard actuel)","A",()=>anchorHere(i)],["Ancrage : tête","H",()=>toHead(i)],["Basculer l’ancrage tête / espace","",()=>toggleAnchor(i)],[view()[i].own?"Désactiver l’indépendance":"Rendre indépendant","I",()=>toggleOwn(i)],["Réinitialiser la position","R",()=>resetPos(i)],null,
+      ["Centrer horizontalement","",()=>center(i,"x")],["Centrer verticalement","",()=>center(i,"y")],
+      ["Amener devant","",()=>reorder(i,true)],["Envoyer derrière","",()=>reorder(i,false)],
+      ["Taille par défaut","",()=>{const c=edit()[i];delete c.size;delete c.width;save();draw()}],null);
+    MODES.filter(x=>x!=mode).forEach(x=>it.push([T("Copier vers")+" "+x,"",()=>copyTo(i,x)]))}
+  it.forEach(x=>{if(!x)return el("hr",{},m);const d=el("div",{},m);d.append(T(x[0]));if(x[1])el("small",{textContent:x[1]},d);d.onclick=()=>{closeCtx();x[2]()}});
+  if(!m.children.length){m.remove();return}
+  m.style.left=Math.min(e.clientX,innerWidth-250)+"px";m.style.top=Math.min(e.clientY,innerHeight-m.offsetHeight-8)+"px"}
+$("cv").oncontextmenu=e=>{e.preventDefault();ctxMenu(e,null)};
+document.addEventListener("pointerdown",e=>{if(!e.target.closest("#ctx"))closeCtx()});
+async function applyHistory(s){cfg=JSON.parse(s);cfg.default??={};cfg.ships??={};cfg.themes??={};cur=s;hold=false;clearTimeout(ht);sel=-1;await flush();globUI();themesUI();draw()}
+async function undo(){if(!undoS.length)return;redoS.push(JSON.stringify(cfg));await applyHistory(undoS.pop())}
+async function redo(){if(!redoS.length)return;undoS.push(JSON.stringify(cfg));await applyHistory(redoS.pop())}
+document.addEventListener("keydown",e=>{
+  const tg=e.target;if(tg.tagName=="TEXTAREA"||tg.tagName=="SELECT"||(tg.tagName=="INPUT"&&!["range","checkbox","button"].includes(tg.type)))return;
+  if(tg.tagName=="INPUT"&&e.key.startsWith("Arrow"))return;
+  const c=e.ctrlKey||e.metaKey,k=e.key.toLowerCase();
+  if(c&&k=="z"){e.preventDefault();e.shiftKey?redo():undo();return}
+  if(c&&k=="y"){e.preventDefault();redo();return}
+  if(k=="escape"){closeCtx();sel=-1;handles();inspector();return}
+  if(c&&k=="v"){e.preventDefault();pasteBlock();return}
+  if(!c&&!e.altKey&&k=="a"&&(sel<0||!view()[sel])){e.preventDefault();anchorHere(null);return}
+  if(sel<0||!view()[sel])return;
+  if(k=="delete"||k=="backspace"){e.preventDefault();delBlock(sel)}
+  else if(c&&k=="d"){e.preventDefault();dupBlock(sel)}
+  else if(c&&k=="c"){e.preventDefault();clip=structuredClone(view()[sel])}
+  else if(!c&&!e.altKey&&k=="a"){e.preventDefault();anchorHere(sel)}
+  else if(!c&&!e.altKey&&k=="h"){e.preventDefault();toHead(sel)}
+  else if(!c&&!e.altKey&&k=="i"){e.preventDefault();toggleOwn(sel)}
+  else if(!c&&!e.altKey&&k=="r"){e.preventDefault();resetPos(sel)}
+  else if(k.startsWith("arrow")){e.preventDefault();const s=e.shiftKey?10:1,o=edit()[sel];
+    if(k=="arrowleft")o.x-=s;if(k=="arrowright")o.x+=s;if(k=="arrowup")o.y-=s;if(k=="arrowdown")o.y+=s;save();handles();inspector()}});
+function resetPose(c){c.anchor="head";c.pWidth=0.5;c.pDistance=cfg.distance??1;c.pOffsetX=0;c.pOffsetY=cfg.offsetY??-0.05;delete c.pose}
+function toggleOwn(i){const c=edit()[i];if(!c)return;histPush();
+  if(!c.own){c.own=true;c.id||=newId();resetPose(c)}else c.own=false;
+  save();draw()}
+async function toggleAnchor(i){const c=edit()[i];if(!c)return;histPush();
+  if(c.anchor=="space"){c.anchor="head";save();draw();return}
+  c.anchor="space";
+  if(c.own&&c.id){delete c.pose;await flush();await api("/api/anchor?id="+c.id,"POST");await syncPoses()}else save();
+  draw()}
+function resetPos(i){const c=edit()[i];if(!c)return;histPush();
+  if(c.own)resetPose(c);else{const bx=boxes[i]||{w:200,h:60};c.x=Math.round((1024-bx.w)/2);c.y=Math.round((576-bx.h)/2)}
+  save();draw()}
+function inspector(){
+  const p=$("insp");p.replaceChildren();const b=view()[sel];
+  if(!b){el("div",{className:"empty",textContent:"Glisse une variable sur l’aperçu, puis clique un bloc pour le régler."},p);return}
+  const set=k=>v=>{edit()[sel][k]=v;handles();drawTop();save()};
+  const hd=el("div",{className:"bhead"},p);
+  el("div",{className:"bname",textContent:b.label||b.data.split(".").pop()},hd);el("div",{className:"bpath",textContent:b.data},hd);
+  const act=el("div",{className:"row"},hd);
+  btn(act,"Dupliquer",()=>dupBlock(sel));btn(act,"Supprimer",()=>delBlock(sel),"danger");
+  const cp=el("select",{onchange:e=>{if(e.target.value)copyTo(sel,e.target.value);e.target.value=""}},act);
+  el("option",{textContent:"Copier vers…",value:""},cp);MODES.filter(m=>m!=mode).forEach(m=>el("option",{textContent:m,value:m},cp));
+  let s=sec(p,"Donnée");
+  field(s,b,"label","Libellé","text","",set("label"));
+  field(s,b,"unit","Unité","text","",set("unit"));
+  field(s,b,"mul","Multiplicateur","number",1,set("mul"));
+  field(s,b,"decimals","Décimales","number",0,set("decimals"),[0,4,1,""]);
+  field(s,b,"data","Donnée (chemin)","text","",set("data"));
+  s=sec(p,"Affichage");
+  const r0=el("div",{className:"row"},s);segmented(r0,[["text",T("Texte")],["bar",T("Barre")]],b.type??"text",v=>{set("type")(v);inspector()});
+  field(s,b,"size","Taille","number",28,set("size"),[8,200,1," px"]);
+  if(b.type=="bar"){field(s,b,"width","Largeur de la barre","number",180,set("width"),[20,1000,1," px"]);field(s,b,"max","Valeur max de la barre","number",100,set("max"))}
+  const r1=el("div",{className:"row"},s);toggle(r1,"Couleur du thème",b.themed??true,v=>{set("themed")(v);inspector()});
+  if(b.themed===false)field(s,b,"color","Couleur","color","#00ffff",set("color"));
+  s=sec(p,"Visibilité",!!(b.hideOn||b.hideEmpty));
+  toggle(s,"Masquer quand la valeur atteint un seuil",!!b.hideOn,v=>{set("hideOn")(v);inspector()});
+  if(b.hideOn){
+    const r=el("div",{className:"row"},s);r.append(T("Masquer si la valeur est")+" ");
+    segmented(r,[["ge",T("≥ seuil (pleine)")],["le",T("≤ seuil (vide)")]],b.hideOp??"ge",v=>{set("hideOp")(v);inspector()});
+    const l=el("label",{className:"f"},s);el("span",{textContent:"Seuil (vide = valeur max)"},l);
+    el("input",{type:"number",step:"any",value:b.hideAt??"",placeholder:T("max"),onchange:ev=>{const v=ev.target.value,c=edit()[sel];if(v==="")delete c.hideAt;else c.hideAt=+v;save()}},l)}
+  toggle(s,"Masquer quand il n’y a pas de valeur (vide ou 0)",!!b.hideEmpty,v=>set("hideEmpty")(v));
+  el("div",{className:"hint",textContent:"Sans seuil, la valeur max de l’objet est utilisée (ex. santé maximale, 100 % pour une barre). Le seuil s’exprime comme la valeur affichée (après multiplicateur). L’aperçu montre toujours tous les blocs ; le masquage s’applique dans le casque."},s);
+  if(!b.own){s=sec(p,"Position à l’écran");
+    field(s,b,"x","Position X (px)","number",0,v=>{set("x")(v)},[0,1024,1," px"]);
+    field(s,b,"y","Position Y (px)","number",0,v=>{set("y")(v)},[0,576,1," px"])}
+  s=sec(p,"Panneau 3D");
+  const r2=el("div",{className:"row"},s);toggle(r2,"Indépendant (panneau à part)",!!b.own,()=>toggleOwn(sel));
+  const r3=el("div",{className:"row"},s);r3.append(T("Ancrage")+" ");
+  segmented(r3,[["head",T("Tête")],["space",T("Espace")]],b.anchor??"head",v=>{if(v!=(b.anchor??"head"))toggleAnchor(sel)});
+  if(!b.own){
+    el("div",{className:"hint",textContent:b.anchor=="space"?"Utilise le panneau global « espace » (voir « Panneau global »).":"Suit le panneau global. Active « Indépendant » pour lui donner son propre panneau."},s)}
+  else{
+    slider(s,"Largeur (m)",b.pWidth??0.5,0.05,2,0.01," m",set("pWidth"));
+    if((b.anchor??"head")=="head"){
+      slider(s,"Distance (m)",b.pDistance??1,0.2,5,0.01," m",set("pDistance"));
+      slider(s,"Décalage latéral (m)",b.pOffsetX??0,-2,2,0.01," m",set("pOffsetX"));
+      slider(s,"Hauteur (m)",b.pOffsetY??-0.05,-1.5,1.5,0.01," m",set("pOffsetY"))}
+    else if(b.id){
+      posSliders(s,String(sel));angleSliders(s,String(sel));
+      btn(s,"Ré-ancrer ici (position + regard)",async()=>{histPush();await flush();await api("/api/anchor?id="+b.id,"POST");await syncPoses();draw()})}
+    btn(s,"Réinitialiser la position",()=>resetPos(sel));
+    el("div",{className:"hint",textContent:"Ce bloc a son propre panneau : sa position X/Y dans l’éditeur n’a pas d’effet dans le casque."},s)}}
+const CATS0=["Vol","Boucliers et coque","Quantum","Énergie","Armes","Voyants","Réglages de vol","Vaisseau","Joueur","Environnement","Contrat","Jeu et performances","Technique"];
+const CATS=CATS0.map(T);
+const N={},nn=(p,c,l,o)=>{N[p]={c:T(c),l:T(l),...(o||{})}};
+const V="vehicle.state.",FI=V+"flight.instruments.",FS=V+"flight.settings.",QT=V+"quantum_travel.",AV="actor.vitals.",AS="actor.state.",TC=AS+"tracked_contract.",GD="game.debug.";
+nn(FI+"speed","Vol","Vitesse",{u:" m/s"});nn(FI+"heading","Vol","Cap");nn(FI+"altitude","Vol","Altitude",{u:" m"});nn(FI+"radar_altitude","Vol","Altitude radar",{u:" m"});
+nn(FI+"vertical_speed_indicator","Vol","Vitesse verticale",{u:" m/s"});nn(FI+"atmospheric_density","Vol","Densité atmosphérique",{d:2});
+nn(FI+"hydrogen_fuel","Vol","Carburant hydrogène",{d:1});nn(FI+"quantum_fuel","Vol","Carburant quantum",{d:1});
+nn(FI+"g_meter.current","Vol","Force G",{u:" G",d:1});nn(FI+"g_meter.max","Vol","Force G max",{u:" G",d:1});
+nn(FI+"boost.engaged","Vol","Boost actif");nn(FI+"boost.output","Vol","Boost : puissance",{d:1});nn(FI+"boost.reserves","Vol","Boost : réserve",{d:1});nn(FI+"boost.critical","Vol","Boost critique");
+nn(V+"flight.state.is_landed","Vol","Posé au sol");nn(V+"flight.state.gear","Vol","Train d’atterrissage");nn(V+"flight.state.vtol","Vol","VTOL");nn(V+"flight.state.transformation","Vol","Transformation");
+nn(V+"master_mode.mode","Vol","Mode (SCM / NAV)");nn(V+"master_mode.spooled","Vol","Mode : prêt");
+nn(V+"shields.level","Boucliers et coque","Boucliers (total)",{m:100,u:"%"});nn(V+"shields.faces","Boucliers et coque","Boucliers (4 faces)",{m:100,u:"%"});
+["avant","arrière","gauche","droite"].forEach((s,i)=>nn(V+"shields.faces."+i,"Boucliers et coque",`${T("Bouclier")} ${T(s)} (${T("face")} ${i+1})`,{m:100,u:"%"}));
+nn(V+"health","Boucliers et coque","Coque (santé)",{m:100,u:"%"});
+nn(QT+"state","Quantum","Quantum : état");nn(QT+"spool_ratio","Quantum","Quantum : préchauffe",{m:100,u:"%"});nn(QT+"calibration_ratio","Quantum","Quantum : calibration",{m:100,u:"%"});
+nn(QT+"destination.display_name","Quantum","Quantum : destination");nn(QT+"destination.id","Quantum","Quantum : destination (id)");
+nn(QT+"eta_seconds","Quantum","Quantum : temps restant",{u:" s"});nn(QT+"remaining_distance_m","Quantum","Quantum : distance restante",{m:0.001,u:" km",d:1});
+Object.entries({powerplants:"générateurs",engines:"moteurs",weapons:"armes",coolers:"refroidisseurs",life_support:"support vie",gravity_generators:"gravité",sensors:"capteurs",shield_generators:"générateurs de bouclier",shield_emitters:"émetteurs de bouclier"}).forEach(([k,l])=>nn(V+"power."+k,"Énergie",T("Alimentation :")+" "+T(l)));
+Object.entries({pwr:"énergie",wpn:"armes",thr:"propulseurs",shld:"boucliers",cool:"refroidissement",qdrv:"quantum",radr:"radar",prox:"proximité",hit:"impact",misl:"missile"}).forEach(([k,l])=>nn(V+"annunciators."+k,"Voyants",T("Voyant")+" "+T(l)));
+const IF={ifcs_coupled:"Couplé",ifcs_esp:"ESP",ifcs_gravity_compensation:"Compensation gravité",ifcs_g_safe:"G-Safe",ifcs_cruise_mode:"Croisière",ifcs_speed_limiter:"Limiteur de vitesse",ifcs_proximity_assist:"Assistance proximité",ifcs_proximity_assist_landing:"Assistance proximité (atterrissage)",ifcs_stability:"Stabilité",ifcs_core:"Noyau",ifcs_wind_compensation:"Compensation vent",ifcs_command_behaviour:"Comportement des commandes"};
+Object.entries(IF).forEach(([k,l])=>{nn(FS+k+".enabled","Réglages de vol","IFCS "+T(l)+" : "+T("disponible"));nn(FS+k+".active","Réglages de vol","IFCS "+T(l)+" : "+T("actif"))});
+Object.entries({ifcs_spacebreak_enables_boost:"Frein spatial → boost",advanced_hud_enabled_scm:"HUD avancé SCM",advanced_hud_enabled_nav:"HUD avancé NAV",advanced_hud_labels:"HUD avancé : étiquettes",course_prediction:"Prédiction de trajectoire",ifcs_g_safe_disabled_by_boost:"G-Safe coupé par le boost",flight_light_amplification:"Amplification de lumière"}).forEach(([k,l])=>nn(FS+k,"Réglages de vol",l));
+nn(V+"name","Vaisseau","Nom du vaisseau");nn(V+"class_name","Vaisseau","Classe (identifiant)");nn(V+"manufacturer","Vaisseau","Constructeur");nn(V+"type","Vaisseau","Type de véhicule");
+nn(V+"lights_enabled","Vaisseau","Lumières allumées");nn(V+"doors.open_state","Vaisseau","Portes : ouverture");nn(V+"doors.lock_state","Vaisseau","Portes : verrouillage");
+nn("weapons.preset_name","Armes","Préréglage d’armes");nn("weapons.preset_index","Armes","Préréglage n°");nn("turret.light_amplification","Armes","Tourelle : amplification de lumière");
+Object.entries({fallback_convergence_distance:"convergence de secours",magnified_ui:"interface agrandie",precision_lines:"lignes de précision",staggered_fire:"tir décalé",use_lag_pips:"pips de retard",use_single_pips:"pip unique",use_fading_pips:"pips estompés",gimbals_locked:"gimbals verrouillés"}).forEach(([k,l])=>nn("weapons.settings."+k,"Armes",T("Armes :")+" "+T(l)));
+Object.entries({health:"Santé",oxygen:"Oxygène",hunger:"Faim",thirst:"Soif",body_temperature:"Température corporelle"}).forEach(([k,l])=>{nn(AV+k+".current","Joueur",l);nn(AV+k+".max","Joueur",T(l)+" (max)")});
+nn(AV+"heart_rate","Joueur","Rythme cardiaque",{u:" bpm"});nn(AV+"gravity","Joueur","Gravité subie");nn(AV+"pressure","Joueur","Pression");nn(AV+"intoxication_level","Joueur","Intoxication");
+nn(AS+"locomotion","Joueur","Déplacement (pied / EVA / assis)");nn(AS+"crew_role","Joueur","Rôle d’équipage");nn(AS+"seat_name","Joueur","Siège");nn(AS+"uec_balance","Joueur","Solde aUEC",{u:" aUEC"});
+nn(AS+"operator_mode","Joueur","Mode opérateur");nn(AS+"crime_stat","Joueur","Niveau CrimeStat");nn(AS+"player_name","Joueur","Nom du joueur");
+nn(AS+"location.jurisdiction.display_name","Joueur","Juridiction");nn(AS+"location.armistice_zone","Joueur","Zone d’armistice");
+nn("actor.environment.external_temperature","Environnement","Température extérieure");nn("actor.environment.ambient_radiation_rate","Environnement","Radiation ambiante");nn("actor.environment.breathable_atmosphere","Environnement","Atmosphère respirable");
+nn(TC+"details.title","Contrat","Contrat : titre");nn(TC+"details.giver_name","Contrat","Contrat : donneur");nn(TC+"details.current_objective.text","Contrat","Contrat : objectif");
+nn(TC+"details.objectives_completed","Contrat","Contrat : objectifs faits");nn(TC+"details.objectives_total","Contrat","Contrat : objectifs au total");nn(TC+"details.ends_at_unix_ms","Contrat","Contrat : fin (horodatage)");nn(TC+"details.contract_id","Contrat","Contrat : identifiant");nn(TC+"revision","Contrat","Contrat : révision");
+nn("game.state","Jeu et performances","État du jeu");nn("game.menu_open","Jeu et performances","Menu ouvert");nn("game.game_mode","Jeu et performances","Mode de jeu");
+nn(GD+"fps","Jeu et performances","FPS (option Debug Info)");nn(GD+"frame_time_ms","Jeu et performances","Temps d’image",{u:" ms",d:1});nn(GD+"main_thread_ms","Jeu et performances","Thread principal",{u:" ms",d:1});
+nn(GD+"render_thread_ms","Jeu et performances","Thread de rendu",{u:" ms",d:1});nn(GD+"gpu_ms","Jeu et performances","GPU",{u:" ms",d:1});
+nn(GD+"vram.used_mb","Jeu et performances","VRAM utilisée",{u:" Mo"});nn(GD+"vram.budget_mb","Jeu et performances","VRAM disponible",{u:" Mo"});
+nn(GD+"network.ping_ms","Jeu et performances","Ping",{u:" ms"});nn(GD+"network.packet_loss_percent","Jeu et performances","Perte de paquets",{u:" %",d:1});
+nn(GD+"network.bits_per_second_in","Jeu et performances","Débit entrant",{u:" b/s"});nn(GD+"network.bits_per_second_out","Jeu et performances","Débit sortant",{u:" b/s"});
+nn(GD+"server.fps","Jeu et performances","FPS serveur");nn(GD+"server.hitch_count","Jeu et performances","Saccades serveur");
+nn(GD+"shard_name","Jeu et performances","Shard");nn(GD+"shard_id","Jeu et performances","Shard (id)");
+nn("header.sequence","Technique","N° de trame");nn("header.game_time_unix_ms","Technique","Horodatage du jeu");
+[QT+"eta_seconds",QT+"remaining_distance_m",QT+"destination.display_name",QT+"destination.id",TC+"details.title",TC+"details.giver_name",TC+"details.current_objective.text",TC+"details.ends_at_unix_ms"].forEach(p=>{if(N[p])N[p].h=1});
+[V+"health",AV+"health.current",AV+"oxygen.current",AV+"hunger.current",AV+"thirst.current"].forEach(p=>{if(N[p])N[p].f=1});
+const EX=[{p:FI+"speed",c:T("Vol"),l:T("Vitesse (km/h)"),m:3.6,u:" km/h"}];
+function meta(p){
+  if(N[p])return N[p];let m;
+  if(m=p.match(/^weapons\.weapons\.(\d+)\.(\w+)$/))return{c:T("Armes"),l:`${T("Arme")} ${+m[1]+1} : ${T(({name:"nom",is_powered:"alimentée",ready_to_fire:"prête à tirer",contained_in_preset:"dans le préréglage"})[m[2]]??m[2])}`};
+  if(m=p.match(/^weapons\.countermeasures\.(\d+)\.(\w+)$/))return{c:T("Armes"),l:`${T("Contre-mesure")} ${+m[1]+1} : ${T(m[2]=="amount"?"quantité":"type")}`};
+  if(m=p.match(/^actor\.state\.location\.hierarchy\.(\d+)\.(\w+)$/))return{c:T("Joueur"),l:`${T("Lieu, niveau")} ${+m[1]+1} : ${m[2]=="id"?"id":T("nom")}`};
+  if(m=p.match(/^events\.events\.(\d+)\.type$/))return{c:T("Technique"),l:`${T("Événement")} ${+m[1]+1}`};
+  const c=T({vehicle:"Vaisseau",actor:"Joueur",weapons:"Armes",game:"Jeu et performances",turret:"Armes"}[p.split(".")[0]]??"Technique");
+  return{c,l:p.split(".").slice(-2).join(" › ").replace(/_/g," ")}}
+let ITEMS={};
+function add(it,x,y){const list=edit();
+  list.push({data:it.p,label:it.l,x,y,size:28,themed:true,type:"text",mul:it.m??1,decimals:it.d??0,unit:it.u??"",...(it.h?{hideEmpty:true}:{}),...(it.f?{hideOn:true}:{})});sel=list.length-1;save();draw()}
+function catalogue(){
+  const q=$("q").value.toLowerCase();ITEMS={};
+  const all=[...st.paths.map(p=>({p,...meta(p)})),...EX.filter(x=>st.paths.includes(x.p))];
+  all.forEach(x=>{x.k=x.p+(x.m&&!N[x.p]?"#"+x.l:x.p in N&&N[x.p].l!=x.l?"#"+x.l:"");ITEMS[x.k]=x});
+  const g={};all.filter(x=>(x.l+" "+x.p).toLowerCase().includes(q)).forEach(x=>(g[x.c]??=[]).push(x));
+  const cats=[...CATS,...Object.keys(g).filter(c=>!CATS.includes(c))];
+  $("list").replaceChildren(...cats.filter(c=>g[c]).map(c=>{const d=el("details",{open:!!q});el("summary",{textContent:`${c} (${g[c].length})`},d);
+    g[c].forEach(x=>el("div",{className:"v",textContent:x.l,title:x.p,draggable:true,ondragstart:ev=>ev.dataTransfer.setData("text",x.k),ondblclick:()=>add(x,480,280)},d));return d}))}
+
+// ---------- vue de face (3D) : mêmes positions que dans le casque
+const FK=400;
+let fvs={follow:true,fov:100,frozen:null},head=null,fvDrag=null,fvBusy=false,fvEls={},fvItems=[],fvCam=null,fvT;
+const v3={add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm:a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]}};
+function basis(p){const f=v3.norm([p.fx,p.fy??0,p.fz]);let r=[-f[2],0,f[0]];const rl=Math.hypot(...r);r=rl<1e-3?[1,0,0]:v3.mul(r,1/rl);return{pos:[p.x,p.y,p.z],f,r,u:v3.cross(r,f)}}
+const defHead={x:0,y:1,z:0,fx:0,fy:0,fz:-1};
+const liveHead=()=>head??defHead,camPose=()=>fvs.follow?liveHead():(fvs.frozen??liveHead());
+const r2=v=>Math.round(v*100)/100;
+function fvPanels(){
+  const v=view(),H=basis(liveHead()),out=[];
+  const glob=b=>!(b.own&&b.id),gh=v.filter(b=>glob(b)&&b.anchor!="space"),gs=v.filter(b=>glob(b)&&b.anchor=="space");
+  if(gh.length)out.push({key:"gh",sel:-1,label:T("global")+" · "+T("Tête"),blocks:gh,wm:cfg.width??.9,ratio:576/1024,mode:"head",ox:0,oy:cfg.offsetY??-.05,d:cfg.distance??1,c:"#4fd8ff"});
+  if(gs.length)out.push({key:"gs",sel:-1,label:T("global")+" · "+T("Espace"),blocks:gs,wm:cfg.width??.9,ratio:576/1024,mode:"space",sp:(cfg.space??={...NP}),ox:0,oy:cfg.offsetY??-.05,d:cfg.distance??1,c:"#f80"});
+  v.forEach((b,i)=>{if(b.own&&b.id){const sp=b.anchor=="space";out.push({key:String(i),sel:i,label:b.label||b.data.split(".").pop(),blocks:[{...b,x:8,y:8}],q:"w=640&h=192",wm:b.pWidth??.5,ratio:192/640,mode:sp?"space":"head",sp:sp?(b.pose??={...NP}):null,ox:b.pOffsetX??0,oy:b.pOffsetY??-.05,d:b.pDistance??1,c:sp?"#6f6":"#8cf"})}});
+  out.forEach(p=>{
+    if(p.mode=="head"){p.C=v3.add(v3.add(v3.add(H.pos,v3.mul(H.r,p.ox)),v3.mul(H.u,p.oy)),v3.mul(H.f,p.d));p.xv=H.r;p.yv=H.u}
+    else{const g=geo(p.sp,p.d,p.ox,p.oy),z=[-g.fx,-g.fy,-g.fz],x=[g.rx,0,g.rz];p.C=[g.x,g.y,g.z];p.xv=x;p.yv=v3.cross(z,x)}});
+  return out}
+function fvMatrix(p,cam,Wc,Hc,f){
+  const w=p.wm*FK,h=p.wm*p.ratio*FK,d=v3.sub(p.C,cam.pos);
+  const cx=[v3.dot(p.xv,cam.r),-v3.dot(p.xv,cam.u),-v3.dot(p.xv,cam.f)],cy=[-v3.dot(p.yv,cam.r),v3.dot(p.yv,cam.u),v3.dot(p.yv,cam.f)];
+  const t=[Wc/2+v3.dot(d,cam.r)*FK-cx[0]*w/2-cy[0]*h/2,Hc/2-v3.dot(d,cam.u)*FK-cx[1]*w/2-cy[1]*h/2,f-v3.dot(d,cam.f)*FK-cx[2]*w/2-cy[2]*h/2],n=v3.norm(v3.cross(cx,cy));
+  return{w,h,css:`matrix3d(${cx[0]},${cx[1]},${cx[2]},0,${cy[0]},${cy[1]},${cy[2]},0,${n[0]},${n[1]},${n[2]},0,${t[0]},${t[1]},${t[2]},1)`}}
+function fvLayout(){
+  const box=$("fv");if(!box||!cfg||!$("cfront").open)return;const Wc=box.clientWidth,Hc=box.clientHeight;if(!Wc)return;
+  const f=(Wc/2)/Math.tan(fvs.fov*Math.PI/360);box.style.perspective=f+"px";
+  const cam=basis(camPose()),items=fvPanels();fvItems=items;fvCam={cam,Wc,Hc,f};
+  const keep=new Set();
+  items.forEach(p=>{keep.add(p.key);let e=fvEls[p.key];if(!e){e=el("div",{className:"fp"},box);e.dataset.k=p.key;el("img",{draggable:false},e);fvEls[p.key]=e}
+    const m=fvMatrix(p,cam,Wc,Hc,f);Object.assign(e.style,{width:m.w+"px",height:m.h+"px",transform:m.css,outlineColor:p.sel==sel&&(p.sel>=0||sel<0)?"":p.c});
+    e.classList.toggle("on",p.sel==sel&&(p.sel>=0||sel<0));e.title=p.label});
+  Object.keys(fvEls).forEach(k=>{if(!keep.has(k)){fvEls[k].remove();delete fvEls[k]}});
+  const sig=items.map(p=>p.key+p.label+p.mode).join("|")+sel;
+  if(sig!=fvSig){fvSig=sig;$("fvlist").replaceChildren(...items.map(p=>{const b=el("button",{className:p.sel==sel&&(p.sel>=0||sel<0)?"on":"",onclick:()=>pickFv(p)});el("i",{style:`width:9px;height:9px;border-radius:50%;background:${p.c};display:inline-block`},b);b.append(" "+p.label);return b}))}
+  $("fvinfo").textContent=head?"":T("SteamVR : tête non détectée (vue par défaut)")}
+let fvSig="";
+function pickFv(p){if(p.sel<0)pickPanel("g");else pickPanel(String(p.sel))}
+async function fvImages(){
+  if(fvBusy||!$("cfront").open)return;fvBusy=true;
+  try{for(const p of fvItems){
+    const r=await api("/api/preview?s=2"+(previewTheme?"&theme="+previewTheme:"")+(p.q?"&"+p.q:""),"POST",p.blocks);
+    if(r.ok){const url=URL.createObjectURL(await r.blob()),img=fvEls[p.key]?.firstChild;if(img){const old=img.src;img.src=url;if(old.startsWith("blob:"))URL.revokeObjectURL(old)}else URL.revokeObjectURL(url)}}}
+  catch{}finally{fvBusy=false}}
+const fpAt=e=>document.elementsFromPoint(e.clientX,e.clientY).find(x=>x.classList?.contains("fp"));
+function fvRay(e){const r=$("fv").getBoundingClientRect(),{cam,Wc,Hc,f}=fvCam,dx=(e.clientX-r.left-Wc/2)/f,dy=-(e.clientY-r.top-Hc/2)/f;
+  return v3.add(v3.add(v3.mul(cam.r,dx),v3.mul(cam.u,dy)),cam.f)}
+const keyOf=p=>p.sel<0?"g":String(p.sel);
+function fvMove(p,C){
+  const H=basis(liveHead());
+  if(p.mode=="space"){const q=freshPanel(keyOf(p));toAbs(q);q.sp.x=r2(C[0]);q.sp.y=r2(C[1]);q.sp.z=r2(C[2])}
+  else if(p.sel>=0){const c=edit()[p.sel],d=v3.sub(C,H.pos);c.pOffsetX=r2(v3.dot(d,H.r));c.pOffsetY=r2(v3.dot(d,H.u))}
+  else cfg.offsetY=r2(v3.dot(v3.sub(C,H.pos),H.u))}
+$("fv").onpointerdown=e=>{
+  if(e.button!=0)return;const t=fpAt(e);if(!t)return;const p=fvItems.find(x=>x.key==t.dataset.k);if(!p)return;
+  document.activeElement?.blur?.();closeCtx();pickFv(p);
+  const cam=fvCam.cam,depth=v3.dot(v3.sub(p.C,cam.pos),cam.f),hit=v3.add(cam.pos,v3.mul(fvRay(e),depth));
+  const q=p.mode=="space"?freshPanel(keyOf(p)):null,a=q?angles(q):null;
+  fvDrag={p,rot:e.shiftKey&&p.mode=="space",grab:v3.sub(p.C,hit),depth,x0:e.clientX,y0:e.clientY,a0:a};
+  $("fv").setPointerCapture(e.pointerId);e.preventDefault()};
+$("fv").onpointermove=e=>{
+  if(!fvDrag)return;const{p}=fvDrag,cam=fvCam.cam;
+  if(fvDrag.rot){const q=freshPanel(keyOf(p));setAngles(q,fvDrag.a0.yaw+(e.clientX-fvDrag.x0)*0.3,Math.max(-90,Math.min(90,fvDrag.a0.pitch+(e.clientY-fvDrag.y0)*0.3)))}
+  else fvMove(p,v3.add(v3.add(cam.pos,v3.mul(fvRay(e),fvDrag.depth)),fvDrag.grab));
+  save();fvLayout();drawTop()};
+$("fv").onpointerup=()=>{if(!fvDrag)return;fvDrag=null;inspector();globUI()};
+$("fv").addEventListener("wheel",e=>{
+  const t=fpAt(e);if(!t)return;const p=fvItems.find(x=>x.key==t.dataset.k);if(!p)return;e.preventDefault();
+  if(sel!=p.sel&&!(sel<0&&p.sel<0))pickFv(p);
+  if(e.ctrlKey){const k=Math.exp(-e.deltaY*0.0015),w=Math.max(.05,Math.min(3,r2(p.wm*k)));if(p.sel>=0)edit()[p.sel].pWidth=w;else cfg.width=w}
+  else{const cam=fvCam.cam,depth=v3.dot(v3.sub(p.C,cam.pos),cam.f),amt=e.deltaY*0.0012*Math.max(.4,depth);
+    if(p.mode=="space")fvMove(p,v3.add(p.C,v3.mul(cam.f,amt)));
+    else if(p.sel>=0){const c=edit()[p.sel];c.pDistance=Math.max(.2,Math.min(5,r2((c.pDistance??1)+amt)))}
+    else cfg.distance=Math.max(.2,Math.min(5,r2((cfg.distance??1)+amt)))}
+  save();fvLayout();drawTop();clearTimeout(fvT);fvT=setTimeout(()=>{inspector();globUI()},300)},{passive:false});
+$("fv").oncontextmenu=e=>{const t=fpAt(e);e.preventDefault();if(!t)return;const p=fvItems.find(x=>x.key==t.dataset.k);if(p&&p.sel>=0){pickFv(p);ctxMenu(e,p.sel)}};
+$("fvfov").oninput=e=>{fvs.fov=+e.target.value;$("fvfovv").textContent=fvs.fov+"°";fvLayout()};
+$("fvfollow").onchange=e=>{fvs.follow=e.target.checked;fvs.frozen=fvs.follow?null:{...liveHead()};fvLayout()};
+$("fvanchor").onclick=()=>anchorHere(sel>=0?sel:null);
+$("fvhead").onclick=()=>{if(sel>=0)toHead(sel)};
+$("cfront").ontoggle=()=>{fvLayout();fvImages()};
+new ResizeObserver(()=>fvLayout()).observe($("fvwrap"));
+setInterval(async()=>{if(!$("cfront").open||document.hidden)return;try{const r=await api("/api/head");if(r.ok){const h=await r.json();if(h&&h.x!==undefined){head=h;fvLayout()}}}catch{}},250);
+// A : ancrer ici (position + regard actuels) ; H : retour en ancrage tête
+async function anchorHere(i){histPush();
+  if(i==null||i<0||!view()[i]){await flush();await api("/api/anchor","POST");await syncPoses();globUI();drawTop();return}
+  const c=edit()[i];c.anchor="space";
+  if(c.own&&c.id){delete c.pose;await flush();await api("/api/anchor?id="+c.id,"POST");await syncPoses()}
+  else{await flush();await api("/api/anchor","POST");await syncPoses()}
+  draw();globUI()}
+function toHead(i){if(i==null||i<0||!view()[i])return;const c=edit()[i];histPush();c.anchor="head";save();draw()}
+$("cv").ondragover=e=>e.preventDefault();
+$("cv").ondrop=e=>{e.preventDefault();const it=ITEMS[e.dataTransfer.getData("text")],r=$("cv").getBoundingClientRect();if(it)add(it,Math.round((e.clientX-r.left)*1024/r.width),Math.round((e.clientY-r.top)*576/r.height))};
+$("thm").onchange=ev=>{const s=cfg.ships[st.ship]??={label:st.ship,modes:{}};s.theme=ev.target.value;save();preview()};
+$("own").onchange=e=>{const s=cfg.ships[st.ship]??={label:st.ship,modes:{}};s.enabled=e.target.checked;sel=-1;save();draw()};
+$("q").oninput=catalogue;
+$("bundo").onclick=undo;$("bredo").onclick=redo;
+const HELP=[["Clic droit","Menu du bloc (dupliquer, supprimer, ancrage…)"],["Suppr","Supprimer le bloc"],["Flèches · Maj+flèches","Déplacer de 1 px · 10 px"],["Ctrl+D · Ctrl+C · Ctrl+V","Dupliquer · copier · coller"],["Ctrl+Z · Ctrl+Y","Annuler · rétablir"],["A","Ancrer ici : place le panneau là où tu regardes (position + regard)"],["H","Repasser en ancrage tête"],["Glisser (vue de face)","Déplacer le panneau · molette : distance · Ctrl+molette : largeur · Maj+glisser : orienter"],["I","Indépendant : activer / désactiver"],["R","Réinitialiser la position"],["Alt (en déplaçant)","Désactiver l’aimantation"],["Échap","Désélectionner"],["Molette (vue du dessus)","Zoom ; glisser le fond pour déplacer la vue"]];
+$("helptab").replaceChildren(...HELP.map(([k,d])=>{const tr=el("tr",{});el("td",{},tr).append(el("kbd",{textContent:k}));el("td",{textContent:d},tr);return tr}));
+$("bhelp").onclick=()=>$("help").hidden=false;$("hclose").onclick=()=>$("help").hidden=true;$("help").onclick=e=>{if(e.target.id=="help")e.target.hidden=true};
+(()=>{const lg=$("lg");lg.textContent=LANG=="fr"?"English":"Français";
+  lg.onclick=async()=>{const n=LANG=="fr"?"en":"fr";try{localStorage.setItem("schud_lang",n)}catch{}
+    if(cfg){cfg.lang=n;await flush()}location.reload()};
+  document.documentElement.lang=LANG;document.title=T(document.title);
+  $("q").placeholder=T("Rechercher…");
+  document.querySelectorAll("[title]").forEach(x=>x.title=T(x.title));
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;const L=[];
+  while(n=w.nextNode())if(n.parentElement.tagName!="SCRIPT"&&n.nodeValue.trim())L.push(n);
+  L.forEach(n=>n.nodeValue=T(n.nodeValue))})();
+(async()=>{
+  cfg=await (await api("/api/layout")).json();cfg.default??={};cfg.ships??={};cfg.themes??={};
+  st=await (await api("/api/state")).json();if(MODES.includes(st.mode))mode=st.mode;
+  if((cfg.lang||"fr")!=LANG){cfg.lang=LANG;save()}
+  cur=JSON.stringify(cfg);globUI();themesUI();catalogue();draw();setTimeout(fitAll,50);
+  setInterval(async()=>{const s=await (await api("/api/state")).json(),changed=s.ship!=st.ship;st=s;if(s.hmd&&s.hmd.x!==undefined)head=s.hmd;
+    if(changed){sel=-1;themesUI();draw()}else{$("det").textContent=detText(s);preview()}
+    if(!drag&&!pan)drawTop()},1000)})();
+</script>
