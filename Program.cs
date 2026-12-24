@@ -25,6 +25,10 @@ const int OW = 640, OH = 192; // panneau d'un bloc indépendant
 const int SS = 2; // sur-échantillonnage des textures (net même sur un grand panneau)
 const string LayoutFile = "layout.json";
 
+Donnees.Init(args); // dossier %AppData%\ScHud, journal, DLL OpenVR, layout par défaut
+if (!Donnees.Unique()) return; // déjà lancé : on ouvre juste l'éditeur
+if (Donnees.Passphrase() == null) Donnees.Demander(); // premier lancement
+
 var paths = Catalogue(TelemetryStreamResponse.Descriptor, "").ToList();
 File.WriteAllLines("catalogue.txt", paths);
 string Trouver(string fin) => paths.FirstOrDefault(p => p.Contains(fin)) ?? Alerte(fin);
@@ -37,7 +41,11 @@ var pMaster = Trouver("master_mode.mode");
 
 var err = EVRInitError.None;
 OpenVR.Init(ref err, EVRApplicationType.VRApplication_Overlay);
-if (err != EVRInitError.None) throw new Exception(err.ToString());
+if (err != EVRInitError.None)
+{
+    Donnees.Erreur($"Cannot connect to SteamVR ({err}).\nStart SteamVR, then launch SC HUD again.");
+    return;
+}
 ulong h = 0;
 OpenVR.Overlay.CreateOverlay("local.schud", "SC HUD", ref h);
 ulong h2 = 0;
@@ -69,11 +77,19 @@ IMessage dernier = null;
 _ = Task.Run(Servir);
 Fenetre.Demarrer("http://localhost:8080/", args.Contains("--tray"));
 
+var avertiPass = false;
 while (true)
 {
     try
     {
-        var pass = File.ReadAllText(@"C:\temp\sc_passphrase.txt").Trim();
+        var pass = Donnees.Passphrase();
+        if (pass == null)
+        {
+            if (!avertiPass) { Console.WriteLine("No telemetry passphrase set (tray menu > Telemetry passphrase...)."); avertiPass = true; }
+            await Task.Delay(2000);
+            continue;
+        }
+        avertiPass = false;
         using var channel = GrpcChannel.ForAddress("http://127.0.0.1:50051");
         var client = new GameTelemetryService.GameTelemetryServiceClient(channel);
         var headers = new Metadata { { "authorization", $"Bearer {pass}" } };
@@ -424,7 +440,7 @@ async Task Servir()
             byte[] corps = Array.Empty<byte>();
             // l'en-tête bloque les écritures venant d'un autre site web
             if (req.HttpMethod != "GET" && req.Headers["X-ScHud"] != "1") res.StatusCode = 403;
-            else if (route == "/") { res.ContentType = "text/html; charset=utf-8"; corps = File.ReadAllBytes("editor.html"); }
+            else if (route == "/") { res.ContentType = "text/html; charset=utf-8"; corps = Donnees.Editeur(); }
             else if (route == "/api/state")
             {
                 var f = dernier;

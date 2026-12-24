@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/) and the proje
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-24
+### Added
+- Single self-contained `ScHud.exe`: the editor, the OpenVR library and the default layout are embedded
+- No console window by default; `--debug` (or tray menu > Debug console) opens one, and everything is logged to `schud.log`
+- Telemetry passphrase prompt on first launch, editable later from the tray menu (also read from the `SC_HUD_PASSPHRASE` environment variable)
+- Single instance: launching the exe again just opens the editor in your browser
+- Clear message when SteamVR is not running
+- Tray menu: version, telemetry passphrase, open data folder, debug console
+
+### Changed
+- All user data now lives in `%AppData%\ScHud` (`layout.json`, `passphrase.txt`, `schud.log`); an existing `layout.json` next to the exe is migrated on first launch
+- Tray menu and window title are in English
+- Editor: the 3D front view is closed by default (and remembers its state), and stops refreshing while the window is hidden
+- Editor: English is the default language
+- Removed the Stealth mode (not present in the game)
+
+### Fixed
+- The passphrase no longer has to be in `C:\temp\sc_passphrase.txt` (that file is still read if present)
+
 ## [0.1.0] - 2026-12-24
 First public pre-release.
 
@@ -26,5 +45,6 @@ First public pre-release.
 - Theme colours other than RSI are approximations
 - No anti-cheat guarantee. Use at your own risk
 
-[Unreleased]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Castiel-Inno/sc-vr-hud/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/Castiel-Inno/sc-vr-hud/releases/tag/v0.1.0

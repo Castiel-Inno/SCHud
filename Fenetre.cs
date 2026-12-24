@@ -38,7 +38,7 @@ static class Fenetre
         public EditeurForm(string url, bool cache)
         {
             this.url = url;
-            Text = "SC HUD " + Version + " – éditeur";
+            Text = "SC HUD " + Version + " – editor";
             Width = 1500; Height = 950;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Color.FromArgb(11, 15, 20);
@@ -47,10 +47,18 @@ static class Fenetre
 
             icone = new NotifyIcon { Icon = Icon, Text = "SC HUD", Visible = true };
             var menu = new ContextMenuStrip();
-            menu.Items.Add("Ouvrir l'éditeur", null, (_, _) => Afficher());
-            menu.Items.Add("Ouvrir dans le navigateur", null, (_, _) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
-            menu.Items.Add("Toujours au premier plan", null, (s, _) => { TopMost = !TopMost; ((ToolStripMenuItem)s).Checked = TopMost; });
-            menu.Items.Add("Quitter", null, (_, _) => { icone.Visible = false; Environment.Exit(0); });
+            menu.Items.Add("SC HUD " + Version).Enabled = false;
+            menu.Items.Add("Open editor", null, (_, _) => Afficher());
+            menu.Items.Add("Open in browser", null, (_, _) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }));
+            menu.Items.Add("Always on top", null, (s, _) => { TopMost = !TopMost; ((ToolStripMenuItem)s).Checked = TopMost; });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Telemetry passphrase...", null, (_, _) => Donnees.Demander());
+            menu.Items.Add("Open data folder", null, (_, _) => Process.Start(new ProcessStartInfo(Donnees.Dir) { UseShellExecute = true }));
+            var debug = new ToolStripMenuItem("Debug console") { CheckOnClick = true, Checked = Donnees.ConsoleOuverte };
+            debug.Click += (_, _) => Donnees.ConsoleDebug(debug.Checked);
+            menu.Items.Add(debug);
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add("Quit", null, (_, _) => { icone.Visible = false; Environment.Exit(0); });
             icone.ContextMenuStrip = menu;
             icone.DoubleClick += (_, _) => Afficher();
 
@@ -73,7 +81,7 @@ static class Fenetre
             }
             catch (Exception e)
             {
-                Console.WriteLine("WebView2 indisponible : " + e.Message + " – ouverture dans le navigateur.");
+                Console.WriteLine("WebView2 unavailable: " + e.Message + " - opening the browser instead.");
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
             }
         }

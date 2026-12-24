@@ -1,12 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>Exe</OutputType>
+    <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!-- dotnet publish -c Release -r win-x64 -o publish  =>  un seul ScHud.exe -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Google.Protobuf" Version="3.28.3" />
@@ -15,6 +23,11 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.6.2" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2739.15" />
     <Protobuf Include="proto\**\*.proto" ProtoRoot="proto" GrpcServices="Client" />
-    <None Include="openvr_api.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- embarqués dans l'exe : éditeur, DLL OpenVR, disposition par défaut -->
+  <ItemGroup>
+    <EmbeddedResource Include="editor.html" LogicalName="editor.html" />
+    <EmbeddedResource Include="openvr_api.dll" LogicalName="openvr_api.dll" />
+    <EmbeddedResource Include="layout.example.json" LogicalName="layout.default.json" />
   </ItemGroup>
 </Project>
